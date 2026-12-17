@@ -82,7 +82,7 @@ function localizeBrowserDependencies(html) {
       '/vendor/medium-zoom/medium-zoom.min.js'
     )
     .replaceAll(
-      'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs',
+      'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs',
       '/vendor/mermaid/mermaid.esm.min.mjs'
     )
     .replaceAll(
