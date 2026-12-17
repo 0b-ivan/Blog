@@ -5,14 +5,16 @@ title: Ein Notification Service für mein Homelab – vielleicht in Fortran
 cover_title: Eine Nachricht für alle Server
 cover_subtitle: Die Idee für einen zentralen Notification Service in Fortran
 status: publish
-date: 2026-12-17
-created_at: 2026-12-17
-updated_at: 2026-12-17
+date: 2026-12-17T00:00:00.000Z
+created_at: 2026-12-17T00:00:00.000Z
+updated_at: 2026-12-17T00:00:00.000Z
 author: obivan
 reviewed_by: pending
 category: Self-Hosting
 excerpt: >-
-  Vaultwarden, Nextcloud und Paperless sollen melden können, wenn etwas Wichtiges passiert. Die Idee: ein kleiner zentraler Notification Service fürs Homelab – vielleicht in Fortran.
+  Vaultwarden, Nextcloud und Paperless sollen melden können, wenn etwas
+  Wichtiges passiert. Die Idee: ein kleiner zentraler Notification Service fürs
+  Homelab – vielleicht in Fortran.
 tags:
   - Homelab
   - Self-Hosting
@@ -20,14 +22,31 @@ tags:
   - Monitoring
   - Automation
 search_queries:
-  - query: Wie kann ich Benachrichtigungen aus selbst gehosteten Diensten zentral sammeln?
+  - query: >-
+      Wie kann ich Benachrichtigungen aus selbst gehosteten Diensten zentral
+      sammeln?
     maxRank: 1
   - query: Kann man einen Notification Service für ein Homelab in Fortran schreiben?
     maxRank: 1
-cover_query: homelab server notification monitoring alert network
-cover_subject: a quiet home server rack with a single subtle notification light, realistic technical photography
-cover_avoid: readable text, logos, people, phone close-up, dramatic sci-fi effects
+cover_query: Ein Notification Service für mein Homelab – vielleicht in Fortran
+cover_subject: >-
+  a quiet home server rack with a single subtle notification light, realistic
+  technical photography
+cover_avoid: 'readable text, logos, people, phone close-up, dramatic sci-fi effects'
 cover_focus: center
+cover_provider: pixabay
+cover_provider_id: '3249062'
+cover_image: /assets/covers/2026-12-17-notification-service-fortran-homelab.png
+cover_alt: >-
+  email, newsletter, email marketing, online, communication, concept, internet,
+  advertising, notification, email, email, email, email, email, email marketing,
+  communication
+cover_score: 76
+cover_credit: by ribkhan via Pixabay
+cover_credit_url: 'https://pixabay.com/vectors/email-newsletter-email-marketing-3249062/'
+cover_source_url: 'https://pixabay.com/vectors/email-newsletter-email-marketing-3249062/'
+cover_license: Pixabay Content License
+cover_license_url: 'https://pixabay.com/service/license-summary/'
 ---
 
 Vaultwarden, Nextcloud, Paperless-ngx und die übrigen Dienste in meinem Homelab erledigen jeweils ihre eigene Aufgabe. Wenn etwas schiefläuft, erfahre ich es aber je nach Dienst an einer anderen Stelle: in einem Log, auf einer Statusseite oder erst dann, wenn ich den Dienst gerade benutzen will.
