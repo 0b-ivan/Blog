@@ -21,6 +21,15 @@ function formatEnvironment(value) {
   return 'Unbekannt';
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function formatTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '–';
@@ -42,8 +51,8 @@ function renderWorkloads(items) {
     return `
       <article class="status-card status-workload-card status-card--${state}">
         <div>
-          <span class="status-label">${item.name}</span>
-          <strong>${item.ready} / ${item.desired} Ready</strong>
+          <span class="status-label">${escapeHtml(item.name)}</span>
+          <strong>${escapeHtml(item.ready)} / ${escapeHtml(item.desired)} Ready</strong>
         </div>
         <span class="status-pill">${state === 'operational' ? 'Operational' : 'Degraded'}</span>
       </article>
@@ -93,14 +102,14 @@ function renderChaosExperiment(experiment) {
     ? `
     <article class="status-card">
       <span class="status-label">Search-Fehler</span>
-      <strong>${experiment.searchFailures} / ${experiment.searchChecks}</strong>
+      <strong>${escapeHtml(experiment.searchFailures)} / ${escapeHtml(experiment.searchChecks)}</strong>
     </article>`
     : '';
 
   chaosExperiment.innerHTML = `
     <article class="status-card">
       <span class="status-label">Ergebnis</span>
-      <strong>${result}</strong>
+      <strong>${escapeHtml(result)}</strong>
     </article>
     <article class="status-card">
       <span class="status-label">${recoveryLabel}</span>
@@ -108,16 +117,16 @@ function renderChaosExperiment(experiment) {
     </article>
     <article class="status-card">
       <span class="status-label">Durchläufe</span>
-      <strong>${iterations}</strong>
+      <strong>${escapeHtml(iterations)}</strong>
     </article>
     ${searchFailureCard}
     <article class="status-card">
       <span class="status-label">${searchRestart ? 'Blog HTTP-Fehler' : 'HTTP-Fehler'}</span>
-      <strong>${experiment.httpFailures}</strong>
+      <strong>${escapeHtml(experiment.httpFailures)}</strong>
     </article>
     <article class="status-card">
       <span class="status-label">${searchRestart ? 'Minimum Search Ready' : 'Minimum Ready'}</span>
-      <strong>${minimumReady}</strong>
+      <strong>${escapeHtml(minimumReady)}</strong>
     </article>
     <article class="status-card">
       <span class="status-label">Search danach</span>
