@@ -928,7 +928,7 @@ function renderPostPage(post, relatedPosts = []) {
     <script src="/assets/article-analytics.js?v=20260922-1" defer></script>
     <script src="/assets/pdf-download.js?v=20260926-1" defer></script>
     <script type="module">
-      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
 
       const mermaidBlocks = document.querySelectorAll('.mermaid');
       if (mermaidBlocks.length) {
