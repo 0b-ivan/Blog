@@ -6,11 +6,11 @@ resources:
   - ../base
 images:
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: 935c5a5f5efc2d6ada5989dfb15fbbd16b9b7795
+    newTag: 1c6e09a61a2f0511e226255ab11e62a43558ce37
   - name: ghcr.io/0b-ivan/kernel-notes-search
     newTag: 50a1ffe310870db53bcc6497641e20d71c695475
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: 935c5a5f5efc2d6ada5989dfb15fbbd16b9b7795
+    newTag: 1c6e09a61a2f0511e226255ab11e62a43558ce37
   - name: ghcr.io/0b-ivan/kernel-notes-status
     newTag: 7806d419b019ec0ff1721eea9a7fd3dede094fee
   - name: ghcr.io/0b-ivan/kernel-notes-content
