@@ -17,20 +17,9 @@ RUN if [ -f package-lock.json ]; then \
 			npm install --omit=dev --no-audit --no-fund; \
 		fi
 
-# Browser-only dependencies are pinned and installed into the image so visitors
-# load them from blog.obivan.org instead of third-party CDNs. EPUB export
-# dependencies remain local to the blog image; PDF rendering runs in the
-# dedicated LuaLaTeX service.
-RUN npm install --omit=dev --no-save --package-lock=false --no-audit --no-fund \
-		force-graph@1.51.4 \
-		mermaid@11.17.0 \
-		medium-zoom@1.1.0 \
-		@rive-app/canvas@2.42.2 \
-		@highlightjs/cdn-assets@11.11.1 \
-		epub-gen-memory@1.1.2 \
-		jszip@3.10.2 \
-		@resvg/resvg-wasm@2.6.2 \
-	&& npm cache clean --force
+# Browser-only dependencies (force-graph, mermaid, …) and the EPUB/cover
+# renderers are pinned in package.json/package-lock.json and installed by the
+# npm ci above, so visitors load them from blog.obivan.org instead of CDNs.
 
 # Fail the image build if the WASM renderer cannot initialize *and* render
 # actual text. resvg-wasm cannot read fontDirs from Node like the native
