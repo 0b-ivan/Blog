@@ -431,7 +431,7 @@ jobs:
             echo 'Recent container logs:'
             docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=120 blog search pdf || true
             printf 'BLOG_IMAGE=%s\nSEARCH_IMAGE=%s\nPDF_IMAGE=%s\n' "${PREVIOUS_BLOG_IMAGE:-$BLOG_IMAGE}" "${PREVIOUS_SEARCH_IMAGE:-$SEARCH_IMAGE}" "${PREVIOUS_PDF_IMAGE:-$PDF_IMAGE}" > "$ENV_FILE"
-            docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans || true
+            docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans || echo '::error::Rollback fehlgeschlagen, Hetzner-Container manuell prüfen'
           }
 
           if [ "$CONTENT_CHANGED" = true ]; then
