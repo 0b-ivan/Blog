@@ -167,3 +167,10 @@
   --article-cover-focus: center;
 }
 /* cover:2026-10-23-nicht-alles-muss-in-mysql:end */
+
+/* cover:2026-12-17-notification-service-fortran-homelab:start */
+.post-page[data-post-slug="2026-12-17-notification-service-fortran-homelab"] .article-hero {
+  --article-cover-image: url("/assets/covers/2026-12-17-notification-service-fortran-homelab.png");
+  --article-cover-focus: center;
+}
+/* cover:2026-12-17-notification-service-fortran-homelab:end */
