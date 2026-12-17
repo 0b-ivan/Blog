@@ -2,21 +2,13 @@ const express = require('express');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const legacy = require('./server');
+const { escapeHtml } = require('./lib/escape-html');
 
 const port = process.env.PORT || 8080;
 const root = __dirname;
 const postsDir = process.env.POSTS_DIR || path.join(root, 'posts');
 const archiveDir = process.env.ARCHIVE_DIR || path.join(root, 'archive');
 const historyDir = process.env.POST_HISTORY_DIR || path.join(root, 'post-history');
-
-function escapeHtml(value) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function tagUrl(tag) {
   return `/tags/${encodeURIComponent(String(tag || '').trim())}`;
