@@ -21,6 +21,15 @@ const { installArticleImageSizing } = require('./lib/article-image-sizing');
 
 const port = process.env.PORT || 8080;
 const root = __dirname;
+// Nur diese Pfade aus dem Projektverzeichnis ausliefern, damit Quellcode,
+// Konfiguration und Markdown-Quellen nie versehentlich öffentlich werden.
+const PUBLIC_ROOT_FILES = new Set(['/script.js', '/styles.css', '/image-viewer.css', '/build-info.json', '/posts/_sources.json']);
+
+function isPublicRootPath(requestPath) {
+  if (requestPath === '/' || PUBLIC_ROOT_FILES.has(requestPath)) return true;
+  if (requestPath === '/snippets' || requestPath.startsWith('/snippets/')) return true;
+  return /^\/[a-z0-9-]+(?:\.html)?$/.test(requestPath);
+}
 const DEFAULT_SITE_URL = 'https://blog.obivan.org';
 const DEFAULT_POSTS_CACHE_TTL_MS = 1000;
 const MAX_VISIBLE_TAGS = 10;
@@ -742,8 +751,8 @@ function renderPostPage(post, relatedPosts = []) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${post.title} | Kernel Notes</title>
-    <meta name="description" content="${post.excerpt}" />
+    <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
+    <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1030,8 +1039,15 @@ function createApp(options = {}) {
     return { status: response.status, body };
   }
 
+  // Jeder Artikelaufruf würde sonst eine Anfrage an den PDF-Dienst auslösen.
+  const pdfWarmedAt = new Map();
+  const PDF_WARM_INTERVAL_MS = 10 * 60 * 1000;
+
   function warmPdfInBackground(slug) {
     if (!pdfServiceUrl) return;
+    const now = Date.now();
+    if (now - (pdfWarmedAt.get(slug) || 0) < PDF_WARM_INTERVAL_MS) return;
+    pdfWarmedAt.set(slug, now);
     void proxyPdfControl(slug, 'prepare', 'POST').catch((error) => {
       console.warn(`Could not prewarm PDF for ${slug}: ${error.message}`);
     });
@@ -1047,7 +1063,8 @@ function createApp(options = {}) {
       res.status(500).json({ message: 'Could not load snippet manifest' });
     }
   });
-  app.use(express.static(root, { extensions: ['html'] }));
+  const serveRoot = express.static(root, { extensions: ['html'] });
+  app.use((req, res, next) => (isPublicRootPath(req.path) ? serveRoot(req, res, next) : next()));
 
   app.get('/api/legal-info', (_req, res) => {
     res.json(getLegalInfo());
@@ -1246,6 +1263,7 @@ module.exports = {
   findRelatedPosts,
   renderRelatedPosts,
   getLegalInfo,
+  isPublicRootPath,
   readPosts,
   renderGlossaryPage,
   renderPostPage

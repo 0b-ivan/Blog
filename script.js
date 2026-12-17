@@ -45,6 +45,15 @@ function observeRevealItems(container = document) {
   });
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function formatDate(dateInput) {
   const date = new Date(dateInput);
   if (Number.isNaN(date.getTime())) {
@@ -100,16 +109,16 @@ function renderPosts(posts) {
   list.innerHTML = posts
     .map((post, index) => {
       const delay = 240 + index * 60;
-      const meta = `${post.category} · ${formatDate(post.date)} · ca. ${post.readingTime || 1} Min. Lesezeit`;
+      const meta = `${escapeHtml(post.category)} · ${escapeHtml(formatDate(post.date))} · ca. ${post.readingTime || 1} Min. Lesezeit`;
       const tags = visibleTags(post.tags);
       const tagsHtml = tags.length
-        ? `<div class="post-tags">${tags.map((tag) => `<span class="tag-chip">${tag}</span>`).join('')}</div>`
+        ? `<div class="post-tags">${tags.map((tag) => `<span class="tag-chip">${escapeHtml(tag)}</span>`).join('')}</div>`
         : '';
       return `
-        <article class="post-card reveal" data-delay="${delay}" data-href="/posts/${post.slug}" role="link" tabindex="0" aria-label="${post.title} oeffnen">
+        <article class="post-card reveal" data-delay="${delay}" data-href="/posts/${escapeHtml(post.slug)}" role="link" tabindex="0" aria-label="${escapeHtml(post.title)} oeffnen">
           <p class="meta">${meta}</p>
-          <h3>${post.title}</h3>
-          <p>${post.excerpt}</p>
+          <h3>${escapeHtml(post.title)}</h3>
+          <p>${escapeHtml(post.excerpt)}</p>
           ${tagsHtml}
           <span class="read-more">Artikel lesen</span>
         </article>
@@ -185,10 +194,10 @@ function renderTopics(posts, selectedTopics) {
         <button
           class="topic reveal ${isActive ? 'is-active' : ''}"
           data-delay="${delay}"
-          data-topic="${name}"
+          data-topic="${escapeHtml(name)}"
           aria-pressed="${isActive ? 'true' : 'false'}"
           type="button"
-        >${label}</button>
+        >${escapeHtml(label)}</button>
       `;
     })
     .join('');
