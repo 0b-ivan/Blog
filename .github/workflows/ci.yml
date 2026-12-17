@@ -25,7 +25,8 @@ env:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Playwright unterstützt Chromium auf ubuntu-latest (26.04) noch nicht.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read
