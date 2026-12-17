@@ -41,13 +41,21 @@
     "rag:test:all": "npm --prefix rag run test:all"
   },
   "dependencies": {
+    "@highlightjs/cdn-assets": "11.11.1",
+    "@resvg/resvg-wasm": "2.6.2",
+    "@rive-app/canvas": "2.42.2",
+    "epub-gen-memory": "1.1.2",
     "express": "^5.2.1",
+    "force-graph": "1.51.4",
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.12.0",
+    "jszip": "3.10.2",
     "markdown-it": "^15.0.2",
     "markdown-it-abbr": "^2.0.0",
     "markdown-it-container": "^4.0.0",
-    "markdown-it-footnote": "^4.0.0"
+    "markdown-it-footnote": "^4.0.0",
+    "medium-zoom": "1.1.0",
+    "mermaid": "11.17.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
