@@ -57,6 +57,7 @@
     root.style.colorScheme = theme === 'node' ? 'dark' : 'light';
     globalThis.document.querySelectorAll('[data-theme-toggle]').forEach(syncToggle);
     swapImages();
+    globalThis.document.querySelectorAll('img.is-turning').forEach((img) => img.classList.remove('is-turning'));
     if (changed) {
       globalThis.document.dispatchEvent(new globalThis.CustomEvent('kn-themechange', { detail: { theme } }));
     }
@@ -151,6 +152,39 @@
     if (media.addEventListener) media.addEventListener('change', onChange);
     else if (media.addListener) media.addListener(onChange);
   }
+
+  // Turntable photos (data-ascii-frames, a vertical strip of views): one slow
+  // turn on hover, keyboard focus nearby or tap; never looping, never with
+  // reduced motion. The CSS animation lives in theme-node.css.
+  const reducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const turn = (img) => {
+    if (!img || !isNode() || reducedMotion() || img.classList.contains('is-turning')) return;
+    const stop = () => img.classList.remove('is-turning');
+    img.addEventListener('animationend', stop, { once: true });
+    img.addEventListener('animationcancel', stop, { once: true });
+    img.classList.add('is-turning');
+  };
+  const turntableFor = (target) => {
+    if (!target?.closest) return null;
+    const direct = target.closest('img[data-ascii-frames]');
+    if (direct) return direct;
+    // Focus on the profile card's link turns the photo next to it.
+    let node = target.parentElement;
+    for (let depth = 0; node && depth < 3; depth += 1, node = node.parentElement) {
+      const img = node.querySelector('img[data-ascii-frames]');
+      if (img) return img;
+    }
+    return null;
+  };
+  globalThis.document.addEventListener('pointerover', (event) => {
+    const img = event.target?.closest?.('img[data-ascii-frames]');
+    if (img) turn(img);
+  });
+  globalThis.document.addEventListener('click', (event) => {
+    const img = event.target?.closest?.('img[data-ascii-frames]');
+    if (img) turn(img);
+  });
+  globalThis.document.addEventListener('focusin', (event) => turn(turntableFor(event.target)));
 
   const mount = () => {
     const header = globalThis.document.querySelector('.site-header');

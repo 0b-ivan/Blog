@@ -74,6 +74,7 @@ describe('ASCII-art photos for the NODE mode', () => {
   const { asciiUrlFor, addAsciiSources, normalizePhotoPath, registerRoutes } = require('../lib/ascii-art');
   const { articleCoverStyle } = require('../lib/post-cover');
   const { renderAsciiSvg } = require('../lib/ascii-art-render');
+  const { renderDitherPng } = require('../lib/dither-render');
 
   // Artikel-Assets und Cover sind Content und fehlen in einem Software-Release.
   // Die Tests nutzen deshalb ein eigenes Asset-Verzeichnis statt echter Artikel;
@@ -87,9 +88,9 @@ describe('ASCII-art photos for the NODE mode', () => {
   afterAll(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
 
   it('maps existing photos to the on-demand renderer and ignores everything else', () => {
-    expect(asciiUrlFor('/assets/profile-obivan.PNG')).toBe('/ascii/assets/profile-obivan.PNG');
-    expect(asciiUrlFor('assets/profile-obivan.PNG')).toBe('/ascii/assets/profile-obivan.PNG');
-    expect(asciiUrlFor('/assets/posts/example-post/01-photo.png', fixtureRoot)).toBe('/ascii/assets/posts/example-post/01-photo.png');
+    expect(asciiUrlFor('/assets/profile-obivan.PNG')).toMatch(/^\/ascii\/assets\/profile-obivan\.PNG\?v=[0-9a-f]{10}-[0-9a-z]+$/);
+    expect(asciiUrlFor('assets/profile-obivan.PNG')).toBe(asciiUrlFor('/assets/profile-obivan.PNG'));
+    expect(asciiUrlFor('/assets/posts/example-post/01-photo.png', fixtureRoot)).toMatch(/^\/ascii\/assets\/posts\/example-post\/01-photo\.png\?v=/);
     expect(asciiUrlFor('/assets/posts/example-post/02-missing.jpg', fixtureRoot)).toBe('');
     expect(asciiUrlFor('/assets/posts/dependabot/02-alerts.svg')).toBe('');
     expect(normalizePhotoPath('/assets/posts/../../etc/passwd.png')).toBeNull();
@@ -97,14 +98,40 @@ describe('ASCII-art photos for the NODE mode', () => {
   });
 
   it('adds data-ascii-src without touching the original src', () => {
+    const html = addAsciiSources('<img src="/assets/posts/example-post/01-photo.png" alt="Foto">', fixtureRoot);
+    expect(html).toMatch(/^<img data-ascii-src="\/ascii\/assets\/posts\/example-post\/01-photo\.png\?v=[^"]+" src="\/assets\/posts\/example-post\/01-photo\.png" alt="Foto">$/);
+    expect(addAsciiSources(html, fixtureRoot)).toBe(html);
+  });
+
+  it('swaps the profile photo for its turntable strip in NODE mode only', () => {
     const html = addAsciiSources('<img src="/assets/profile-obivan.PNG" alt="Ivan">');
-    expect(html).toBe('<img data-ascii-src="/ascii/assets/profile-obivan.PNG" src="/assets/profile-obivan.PNG" alt="Ivan">');
-    expect(addAsciiSources(html)).toBe(html);
+    expect(html).toMatch(/^<img data-ascii-src="\/ascii\/assets\/profile-obivan-turn\.jpg\?v=[^"]+" data-ascii-frames="9" src="\/assets\/profile-obivan\.PNG" alt="Ivan">$/);
+    const css = fs.readFileSync(path.join(root, 'assets/css/theme-node.css'), 'utf8');
+    expect(css).toMatch(/img\[data-ascii-frames\]\.is-turning\s*\{\s*animation: kn-turn [\d.]+s steps\(9, jump-none\) 1 both/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*html\[data-theme="node"\] img\[data-ascii-frames\]\.is-turning\s*\{\s*animation: none/);
+  });
+
+  it('dithers photos to pure black and white', () => {
+    const { PNG } = require('pngjs');
+    const png = PNG.sync.read(renderDitherPng(profilePhoto, 'png', 120, { portrait: true }));
+    expect(png.width).toBe(120);
+    const values = new Set();
+    for (let i = 0; i < png.data.length; i += 4) values.add(png.data[i]);
+    expect([...values].sort((a, b) => a - b)).toEqual([0, 255]);
+    // Backdrop is cut out: the top-left corner (wall) stays black.
+    expect(png.data[0]).toBe(0);
+  });
+
+  it('renders the turntable strip as whole, equally tall frames', () => {
+    const { PNG } = require('pngjs');
+    const strip = fs.readFileSync(path.join(root, 'assets/profile-obivan-turn.jpg'));
+    const png = PNG.sync.read(renderDitherPng(strip, 'jpg', 300, { portrait: true }));
+    expect(png.height).toBe(png.width * 9);
   });
 
   it('exposes the cover render as a CSS variable', () => {
     const style = articleCoverStyle({ coverImage: '/assets/covers/example-post.png' }, { assetRoot: fixtureRoot });
-    expect(style).toContain('--article-cover-ascii: url(/ascii/assets/covers/example-post.png)');
+    expect(style).toMatch(/--article-cover-ascii: url\(\/ascii\/assets\/covers\/example-post\.png\?v=[^)]+\)/);
     const plain = articleCoverStyle({ coverImage: '/assets/covers/no-photo.png' }, { assetRoot: fixtureRoot });
     expect(plain).not.toContain('--article-cover-ascii');
   });
@@ -120,7 +147,7 @@ describe('ASCII-art photos for the NODE mode', () => {
     const app = registerRoutes(express(), { root: fixtureRoot });
     const ok = await request(app).get('/ascii/assets/posts/example-post/01-photo.png');
     expect(ok.status).toBe(200);
-    expect(ok.headers['content-type']).toMatch(/image\/svg\+xml/);
+    expect(ok.headers['content-type']).toMatch(/image\/png/);
     expect(ok.headers['cache-control']).toMatch(/max-age=/);
     expect((await request(app).get('/ascii/assets/posts/example-post/missing.jpg')).status).toBe(404);
     expect((await request(app).get('/ascii/server.js')).status).toBe(404);
