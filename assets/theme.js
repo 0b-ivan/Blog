@@ -7,6 +7,7 @@
   const KEY = 'kn-theme';
   const doc = globalThis.document;
   const root = doc.documentElement;
+  root.classList.add('js');
   const media = globalThis.matchMedia ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
 
   const stored = () => {
