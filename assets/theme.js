@@ -30,11 +30,33 @@
     button.title = node ? 'Zum hellen Modus wechseln' : 'Zum Dunkelmodus (NODE) wechseln';
   };
 
+  // Photos have ASCII-art twins (data-ascii-src, see lib/ascii-art.js). In
+  // NODE mode the twin is shown; the original stays one click away through
+  // medium-zoom (data-zoom-src) and alt text is unchanged.
+  const swapImage = (img) => {
+    const ascii = img.dataset.asciiSrc;
+    if (!ascii) return;
+    if (isNode()) {
+      if (!img.dataset.lightSrc) img.dataset.lightSrc = img.getAttribute('src') || '';
+      if (img.getAttribute('src') !== ascii) {
+        img.removeAttribute('onerror');
+        img.setAttribute('src', ascii);
+      }
+      img.dataset.zoomSrc = img.dataset.lightSrc;
+    } else if (img.dataset.lightSrc) {
+      img.setAttribute('src', img.dataset.lightSrc);
+    }
+  };
+  const swapImages = () => {
+    globalThis.document.querySelectorAll('img[data-ascii-src]').forEach(swapImage);
+  };
+
   const apply = (theme) => {
     const changed = root.dataset.theme !== theme;
     root.dataset.theme = theme;
     root.style.colorScheme = theme === 'node' ? 'dark' : 'light';
     globalThis.document.querySelectorAll('[data-theme-toggle]').forEach(syncToggle);
+    swapImages();
     if (changed) {
       globalThis.document.dispatchEvent(new globalThis.CustomEvent('kn-themechange', { detail: { theme } }));
     }
@@ -107,6 +129,20 @@
   };
 
   apply(resolve());
+
+  if (typeof globalThis.MutationObserver === 'function') {
+    const observer = new globalThis.MutationObserver((records) => {
+      if (!isNode()) return;
+      for (const record of records) {
+        record.addedNodes.forEach((added) => {
+          if (added.nodeType !== 1) return;
+          if (added.matches('img[data-ascii-src]')) swapImage(added);
+          added.querySelectorAll?.('img[data-ascii-src]').forEach(swapImage);
+        });
+      }
+    });
+    observer.observe(root, { childList: true, subtree: true });
+  }
 
   if (media) {
     const onChange = () => {

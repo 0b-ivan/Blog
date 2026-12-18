@@ -504,3 +504,31 @@ html[data-theme="node"] .article-metric[data-tooltip]::after {
   color: #fff !important;
   border: 1px solid #fff !important;
 }
+
+/* Photos: ASCII-art twins are swapped in by theme.js. Photos without a twin
+   (new uploads before the render script ran) fall back to grayscale. */
+html[data-theme="node"] img[data-ascii-src] {
+  background-color: #000 !important;
+}
+
+html[data-theme="node"] .terminal-content img:not([src$=".svg"]),
+html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
+  filter: grayscale(1);
+}
+
+/* Cover as an ASCII block at the top of the hero (text-first, never
+   behind text). */
+html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
+  display: block !important;
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  height: clamp(9rem, 24vw, 16rem);
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #fff !important;
+  background-image: var(--article-cover-ascii, none) !important;
+  background-position: var(--article-cover-focus, center);
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 1;
+}
