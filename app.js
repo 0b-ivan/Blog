@@ -9,6 +9,7 @@ const core = require('./server');
 const content = require('./enhanced-server');
 const privacy = require('./privacy-server');
 const seo = require('./seo-server');
+const { themeTransform } = require('./lib/theme');
 
 const port = process.env.PORT || 8080;
 
@@ -19,10 +20,13 @@ function createApp(options = {}) {
   app.use(privacy.securityHeaders);
   app.use(express.json({ limit: '4kb', type: 'application/json' }));
 
-  // Order matters: hardening first, then SEO head, then environment marker.
+  // Order matters: hardening first, then SEO head, then the theme layer (its
+  // stylesheet must come after every injected component stylesheet), then
+  // the environment marker.
   const htmlTransforms = [
     (html) => privacy.hardenHtml(html),
     seo.seoHeadTransform,
+    themeTransform,
     ...(options.htmlTransforms || [])
   ];
   installHtmlResponder(app, htmlTransforms);
