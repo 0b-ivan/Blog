@@ -835,11 +835,11 @@ function renderPostPage(post, relatedPosts = [], adjacentPosts = {}) {
     <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
     <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
-    <link rel="stylesheet" href="/styles.css?v=20261218-2" />
+    <link rel="stylesheet" href="/styles.css?v=20261218-3" />
     <link rel="stylesheet" href="/image-viewer.css?v=20260819-3" />
     <link rel="stylesheet" href="/assets/related-posts.css" />
     <link rel="stylesheet" href="/assets/css/glossary.css" />
-    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-2" />
+    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-3" />
   </head>
   <body class="post-detail">
     <div class="bg-grid" aria-hidden="true"></div>
@@ -860,19 +860,8 @@ function renderPostPage(post, relatedPosts = [], adjacentPosts = {}) {
 
     <main>
       <article class="post-page" data-post-slug="${md.utils.escapeHtml(String(post.slug || ''))}">
-        <div class="reading-progress" data-reading-progress>
-          <button class="reading-progress__toggle" type="button" data-reading-progress-toggle aria-expanded="true" aria-label="Lesefortschritt: 0 Prozent">
-            <span class="reading-progress__bubble" aria-hidden="true">
-              <span class="reading-progress__bubble-fill"></span>
-              <canvas class="reading-progress__rive" data-reading-progress-rive width="92" height="92" aria-hidden="true"></canvas>
-              <span class="reading-progress__bubble-gloss"></span>
-              <span class="reading-progress__compact-value"><strong data-reading-progress-value-compact>0</strong><span>%</span></span>
-            </span>
-            <span class="reading-progress__track" data-reading-progress-meter role="progressbar" aria-label="Lesefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <span class="reading-progress__bar" data-reading-progress-bar></span>
-            </span>
-            <span class="reading-progress__label"><strong data-reading-progress-value>0</strong><span>% gelesen</span></span>
-          </button>
+        <div class="reading-progress-line" data-reading-progress role="progressbar" aria-label="Lesefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="reading-progress-line__fill" data-reading-progress-bar></span>
         </div>
         <section class="terminal-post terminal-post--article${coverStyle ? ' terminal-post--has-cover' : ''}" aria-label="Artikel im Terminal"${coverStyle ? ` style="${coverStyle}"` : ''}>
           <div class="terminal-chrome">
@@ -988,7 +977,7 @@ function renderPostPage(post, relatedPosts = [], adjacentPosts = {}) {
     <script src="/assets/article-hero-motion.js?v=20261218-1" defer></script>
     <script src="/assets/nav-scroll-cue.js" defer></script>
     <script src="/assets/glossary.js" defer></script>
-    <script src="/assets/article-analytics.js?v=20260922-1" defer></script>
+    <script src="/assets/article-analytics.js?v=20261218-3" defer></script>
     <script src="/assets/pdf-download.js?v=20260926-1" defer></script>
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';

@@ -133,8 +133,6 @@ html[data-theme="node"] .article-hero::before,
 html[data-theme="node"] .article-hero::after,
 html[data-theme="node"] .article-hero__prompt,
 html[data-theme="node"] .article-hero__credit,
-html[data-theme="node"] .reading-progress__bubble-gloss,
-html[data-theme="node"] .reading-progress__rive,
 html[data-theme="node"] .logo::before {
   display: none !important;
 }
@@ -147,7 +145,6 @@ html[data-theme="node"] .kernel-grep-overlay__panel,
 html[data-theme="node"] [role="dialog"],
 html[data-theme="node"] [role="tooltip"],
 html[data-theme="node"] .glossary-tooltip,
-html[data-theme="node"] .reading-progress__toggle,
 html[data-theme="node"] dialog {
   background-color: #000 !important;
 }
@@ -400,12 +397,6 @@ html[data-theme="node"] .article-meta__icon {
   fill: none !important;
 }
 
-/* Reading progress: fraction as text, bar as solid white */
-html[data-theme="node"] .reading-progress__bar,
-html[data-theme="node"] .reading-progress__bubble-fill {
-  background-color: #fff !important;
-}
-
 /* Stillness: content is visible without JS, no reveal motion */
 html[data-theme="node"] .reveal {
   opacity: 1 !important;
@@ -527,10 +518,6 @@ html[data-theme="node"] body *::after {
   color: #fff !important;
 }
 
-html[data-theme="node"] .reading-progress__bubble-fill::before {
-  background-color: #fff !important;
-}
-
 html[data-theme="node"] .article-metric[data-tooltip]::after {
   background-color: #000 !important;
   color: #fff !important;
@@ -573,11 +560,6 @@ html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
   background-size: cover;
   background-repeat: no-repeat;
   opacity: 1;
-}
-
-/* Abschluss-Burst (farbige Emoji) gehört nicht in den monochromen Modus. */
-html[data-theme="node"] .reading-progress-burst {
-  display: none !important;
 }
 
 /* Flat bar from edge to edge: the rule under the header runs the whole width. */
@@ -687,4 +669,8 @@ html[data-theme="node"] .nav-group__menu {
   html[data-theme="node"] .nav-group__menu {
     display: contents !important;
   }
+}
+
+html[data-theme="node"] .reading-progress-line__fill {
+  background: #fff !important;
 }
