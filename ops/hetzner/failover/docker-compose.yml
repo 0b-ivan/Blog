@@ -1,0 +1,60 @@
+# Failover-Eingang für blog.obivan.org (siehe docs/failover-hetzner.md).
+# Läuft auf Hetzner neben dem Standby aus /opt/Blog (docker-compose.prod.yml).
+name: blog-failover
+
+services:
+  wg:
+    build: ./wireguard
+    image: blog-failover-wg:local
+    container_name: blog-failover-wg
+    cap_add:
+      - NET_ADMIN
+    ports:
+      # WireGuard-Hub, der Heim-Peer verbindet sich hierher
+      - "51821:51821/udp"
+      # HAProxy (teilt den Namespace), nur für cloudflared auf dem Host
+      - "127.0.0.1:1889:8080"
+      - "127.0.0.1:8404:8404"
+    volumes:
+      # liegt außerhalb von Git, enthält den privaten Schlüssel
+      - ${WG_CONFIG:-/opt/blog-failover/wg-blog.conf}:/etc/wireguard/wg-blog.conf:ro
+    networks:
+      - default
+      - blog
+      - staging
+    restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  haproxy:
+    image: haproxy:3.2-alpine
+    container_name: blog-failover-haproxy
+    network_mode: service:wg
+    depends_on:
+      - wg
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "haproxy", "-c", "-q", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  blog:
+    # Netz des Standby-Containers kernel-notes-blog (Compose-Projekt /opt/Blog)
+    external: true
+    name: ${BLOG_NETWORK:-blog_default}
+  staging:
+    # Netz des Staging-Fallbacks (ops/hetzner/staging, Compose-Projekt blog-staging)
+    external: true
+    name: ${STAGING_NETWORK:-blog-staging_default}
