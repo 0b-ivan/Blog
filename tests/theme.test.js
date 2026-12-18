@@ -73,10 +73,23 @@ describe('ASCII-art twins for the NODE mode', () => {
   const { asciiTwinFor, addAsciiSources } = require('../lib/ascii-art');
   const { articleCoverStyle } = require('../lib/post-cover');
 
+  // Artikel-Assets und Cover sind Content und fehlen in einem Software-Release.
+  // Die Tests nutzen deshalb ein eigenes Asset-Verzeichnis statt echter Artikel.
+  const fixtureRoot = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ascii-twins-'));
+  for (const twin of [
+    'assets/posts/example-post/01-photo.ascii.svg',
+    'assets/covers/example-post.ascii.svg'
+  ]) {
+    fs.mkdirSync(path.join(fixtureRoot, path.dirname(twin)), { recursive: true });
+    fs.writeFileSync(path.join(fixtureRoot, twin), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  }
+  afterAll(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+
   it('maps photos to committed twins and ignores everything else', () => {
     expect(asciiTwinFor('/assets/profile-obivan.PNG')).toBe('/assets/profile-obivan.ascii.svg');
     expect(asciiTwinFor('assets/profile-obivan.PNG')).toBe('/assets/profile-obivan.ascii.svg');
-    expect(asciiTwinFor('/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg')).toBe('/assets/posts/pokemon-oop/01-pokemon-cartridges.ascii.svg');
+    expect(asciiTwinFor('/assets/posts/example-post/01-photo.jpg', fixtureRoot)).toBe('/assets/posts/example-post/01-photo.ascii.svg');
+    expect(asciiTwinFor('/assets/posts/example-post/02-missing.jpg', fixtureRoot)).toBe('');
     expect(asciiTwinFor('/assets/posts/dependabot/02-alerts.svg')).toBe('');
     expect(asciiTwinFor('/assets/posts/../../etc/passwd.png')).toBe('');
     expect(asciiTwinFor('https://example.com/a.jpg')).toBe('');
@@ -89,8 +102,10 @@ describe('ASCII-art twins for the NODE mode', () => {
   });
 
   it('exposes the cover twin as a CSS variable', () => {
-    const style = articleCoverStyle({ coverImage: '/assets/covers/2026-12-17-notification-service-fortran-homelab.png' });
-    expect(style).toContain('--article-cover-ascii: url(/assets/covers/2026-12-17-notification-service-fortran-homelab.ascii.svg)');
+    const style = articleCoverStyle({ coverImage: '/assets/covers/example-post.png' }, { assetRoot: fixtureRoot });
+    expect(style).toContain('--article-cover-ascii: url(/assets/covers/example-post.ascii.svg)');
+    const plain = articleCoverStyle({ coverImage: '/assets/covers/no-twin.png' }, { assetRoot: fixtureRoot });
+    expect(plain).not.toContain('--article-cover-ascii');
   });
 
   it('ships monochrome twins only', () => {
