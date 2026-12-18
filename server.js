@@ -317,10 +317,28 @@ md.use(mdAbbr);
 
 const defaultAbbrOpenRule = md.renderer.rules.abbr_open
   || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+// Everyday words that happen to be glossary aliases: never underline them.
+const GLOSSARY_STOPWORDS = new Set(['port', 'ports', 'unit', 'units', 'image', 'images', 'age']);
+const defaultAbbrCloseRule = md.renderer.rules.abbr_close
+  || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+
 md.renderer.rules.abbr_open = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   const label = tokens[idx + 1]?.content || '';
   const key = canonicalGlossaryKey(label);
+
+  // Mark a glossary term once per article (first use), like a footnote:
+  // underlining every repeat turned whole paragraphs into link noise.
+  if (key && env && typeof env === 'object') {
+    env.glossarySeen = env.glossarySeen || new Set();
+    const skip = GLOSSARY_STOPWORDS.has(label.trim().toLowerCase()) || env.glossarySeen.has(key);
+    env.glossarySeen.add(key);
+    if (skip) {
+      const close = tokens.slice(idx + 1).find((candidate) => candidate.type === 'abbr_close');
+      if (close) close.meta = { ...(close.meta || {}), glossarySkip: true };
+      return '';
+    }
+  }
 
   if (key) {
     token.attrJoin('class', 'glossary-term');
@@ -330,6 +348,10 @@ md.renderer.rules.abbr_open = (tokens, idx, options, env, self) => {
 
   return defaultAbbrOpenRule(tokens, idx, options, env, self);
 };
+
+md.renderer.rules.abbr_close = (tokens, idx, options, env, self) => (
+  tokens[idx].meta?.glossarySkip ? '' : defaultAbbrCloseRule(tokens, idx, options, env, self)
+);
 
 function transformWikiLinks(content, activeSlugs = []) {
   return content.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_match, target, label) => {
@@ -349,7 +371,7 @@ function transformWikiLinks(content, activeSlugs = []) {
   md.use(mdContainer, type, {
     render(tokens, idx) {
       const token = tokens[idx];
-      const titleText = token.info.slice(type.length).trim();
+      const titleText = token.info.trim().slice(type.length).trim();
       const title = titleText || type.charAt(0).toUpperCase() + type.slice(1);
 
       if (token.nesting === 1) {
@@ -769,7 +791,22 @@ function removeDuplicateArticleHeading(html, title) {
   return headingText === escapedTitle ? rendered.slice(opening[0].length) : rendered;
 }
 
-function renderPostPage(post, relatedPosts = []) {
+// Previous (older) and next (newer) article in publication order.
+function findAdjacentPosts(posts, currentPost) {
+  const index = posts.findIndex((candidate) => candidate.slug === currentPost.slug);
+  if (index < 0) return {};
+  return { newer: posts[index - 1] || null, older: posts[index + 1] || null };
+}
+
+function renderPostPager({ newer = null, older = null } = {}) {
+  if (!newer && !older) return '';
+  const link = (post, rel, label) => (post
+    ? `<a class="post-pager__link post-pager__link--${rel}" href="/posts/${encodeURIComponent(post.slug)}" rel="${rel}"><span class="post-pager__label">${label}</span><span class="post-pager__title">${md.utils.escapeHtml(String(post.title || post.slug))}</span></a>`
+    : '<span class="post-pager__link post-pager__link--empty" aria-hidden="true"></span>');
+  return `<nav class="post-pager" aria-label="Weitere Artikel">${link(older, 'prev', '← Älterer Artikel')}${link(newer, 'next', 'Neuerer Artikel →')}</nav>`;
+}
+
+function renderPostPage(post, relatedPosts = [], adjacentPosts = {}) {
   const category = String(post.category || 'IT');
   const formattedDate = formatPostDate(post.date);
   const readingTime = Number(post.readingTime) || 1;
@@ -798,11 +835,11 @@ function renderPostPage(post, relatedPosts = []) {
     <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
     <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
-    <link rel="stylesheet" href="/styles.css?v=20261218-2" />
+    <link rel="stylesheet" href="/styles.css?v=20261218-3" />
     <link rel="stylesheet" href="/image-viewer.css?v=20260819-3" />
     <link rel="stylesheet" href="/assets/related-posts.css" />
     <link rel="stylesheet" href="/assets/css/glossary.css" />
-    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-2" />
+    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-3" />
   </head>
   <body class="post-detail">
     <div class="bg-grid" aria-hidden="true"></div>
@@ -823,19 +860,8 @@ function renderPostPage(post, relatedPosts = []) {
 
     <main>
       <article class="post-page" data-post-slug="${md.utils.escapeHtml(String(post.slug || ''))}">
-        <div class="reading-progress" data-reading-progress>
-          <button class="reading-progress__toggle" type="button" data-reading-progress-toggle aria-expanded="true" aria-label="Lesefortschritt: 0 Prozent">
-            <span class="reading-progress__bubble" aria-hidden="true">
-              <span class="reading-progress__bubble-fill"></span>
-              <canvas class="reading-progress__rive" data-reading-progress-rive width="92" height="92" aria-hidden="true"></canvas>
-              <span class="reading-progress__bubble-gloss"></span>
-              <span class="reading-progress__compact-value"><strong data-reading-progress-value-compact>0</strong><span>%</span></span>
-            </span>
-            <span class="reading-progress__track" data-reading-progress-meter role="progressbar" aria-label="Lesefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <span class="reading-progress__bar" data-reading-progress-bar></span>
-            </span>
-            <span class="reading-progress__label"><strong data-reading-progress-value>0</strong><span>% gelesen</span></span>
-          </button>
+        <div class="reading-progress-line" data-reading-progress role="progressbar" aria-label="Lesefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="reading-progress-line__fill" data-reading-progress-bar></span>
         </div>
         <section class="terminal-post terminal-post--article${coverStyle ? ' terminal-post--has-cover' : ''}" aria-label="Artikel im Terminal"${coverStyle ? ` style="${coverStyle}"` : ''}>
           <div class="terminal-chrome">
@@ -887,7 +913,7 @@ function renderPostPage(post, relatedPosts = []) {
         <aside class="article-post-meta" aria-label="Artikelinformationen und Tags">
           <div class="article-metrics" aria-label="Artikelinformationen">
             <span class="article-metric" tabindex="0" data-tooltip="Aufrufe – wie oft dieser Artikel geöffnet wurde." aria-label="Aufrufe: Anzahl der Seitenaufrufe dieses Artikels.">
-              <span class="article-metric__icon" aria-hidden="true">👁</span>
+              <span class="article-metric__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></span>
               <strong data-article-metric="views">–</strong>
             </span>
             <span class="article-metric" tabindex="0" data-tooltip="Likes – wie viele Leser diesen Artikel hilfreich fanden." aria-label="Likes: Anzahl der Likes für diesen Artikel.">
@@ -903,7 +929,7 @@ function renderPostPage(post, relatedPosts = []) {
           <div class="article-engagement__actions">
             <button class="article-action article-action--primary article-like" type="button" data-article-like aria-pressed="false">
               <span class="article-action__icon" data-like-icon aria-hidden="true">♡</span>
-              <span><span data-like-label>Gefällt mir</span> · <strong data-article-metric="likes">–</strong></span>
+              <span data-like-label>Gefällt mir</span>
             </button>
             <details class="article-download">
               <summary class="article-action article-download__summary">
@@ -929,8 +955,7 @@ function renderPostPage(post, relatedPosts = []) {
           <p class="article-action-status" data-article-action-status aria-live="polite"></p>
         </section>
         ${relatedPostsHtml}
-        <p><a class="read-more" href="/">Zurück zur Startseite</a></p>
-        <p><a class="read-more" href="/impressum">Zum Impressum</a></p>
+        ${renderPostPager(adjacentPosts)}
       </article>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js"></script>
@@ -952,7 +977,7 @@ function renderPostPage(post, relatedPosts = []) {
     <script src="/assets/article-hero-motion.js?v=20261218-1" defer></script>
     <script src="/assets/nav-scroll-cue.js" defer></script>
     <script src="/assets/glossary.js" defer></script>
-    <script src="/assets/article-analytics.js?v=20260922-1" defer></script>
+    <script src="/assets/article-analytics.js?v=20261218-3" defer></script>
     <script src="/assets/pdf-download.js?v=20260926-1" defer></script>
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
@@ -1250,7 +1275,7 @@ function registerRoutes(app, options = {}) {
 
       warmPdfInBackground(post.slug);
       const relatedPosts = findRelatedPosts(posts, post, 3);
-      let html = renderPostPage(post, relatedPosts);
+      let html = renderPostPage(post, relatedPosts, findAdjacentPosts(posts, post));
       if (options.decoratePostPage) {
         html = await options.decoratePostPage(html, post);
       }
@@ -1315,6 +1340,7 @@ module.exports = {
   generateRssFeed,
   relatedPostScore,
   findRelatedPosts,
+  findAdjacentPosts,
   renderRelatedPosts,
   getLegalInfo,
   isPublicRootPath,
