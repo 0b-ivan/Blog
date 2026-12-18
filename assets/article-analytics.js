@@ -313,6 +313,8 @@
 
   function spawnProgressCompletionLiquid(rect) {
     if (reducedMotionMedia.matches || !rect) return;
+    // NODE-Dunkelmodus ist streng monochrom: keine farbigen Emoji-Partikel.
+    if (document.documentElement.dataset.theme === 'node') return;
 
     const layer = document.createElement('div');
     layer.className = 'reading-progress-burst';

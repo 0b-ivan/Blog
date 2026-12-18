@@ -544,3 +544,8 @@ html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
   background-repeat: no-repeat;
   opacity: 1;
 }
+
+/* Abschluss-Burst (farbige Emoji) gehört nicht in den monochromen Modus. */
+html[data-theme="node"] .reading-progress-burst {
+  display: none !important;
+}
