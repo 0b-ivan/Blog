@@ -13,8 +13,6 @@
     "deploy:check-image-tags": "node scripts/check-production-image-tags.js",
     "deploy:check-rollout-policy": "node scripts/check-production-rollout-policy.js",
     "post:new": "node scripts/new-post.js",
-    "assets:ascii": "node scripts/render-ascii-art.js",
-    "assets:ascii:check": "node scripts/render-ascii-art.js --check",
     "covers:resolve": "node scripts/resolve-pixabay-cover.js",
     "covers:missing": "node scripts/list-missing-cover-posts.js",
     "covers:review": "node scripts/render-cover-review.js",
@@ -51,13 +49,15 @@
     "force-graph": "1.51.4",
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.12.0",
+    "jpeg-js": "0.4.4",
     "jszip": "3.10.2",
     "markdown-it": "^15.1.0",
     "markdown-it-abbr": "^2.0.0",
     "markdown-it-container": "^4.0.0",
     "markdown-it-footnote": "^4.0.0",
     "medium-zoom": "1.1.0",
-    "mermaid": "13.0.0"
+    "mermaid": "13.0.0",
+    "pngjs": "7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

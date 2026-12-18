@@ -505,8 +505,8 @@ html[data-theme="node"] .article-metric[data-tooltip]::after {
   border: 1px solid #fff !important;
 }
 
-/* Photos: ASCII-art twins are swapped in by theme.js. Photos without a twin
-   (new uploads before the render script ran) fall back to grayscale. */
+/* Photos: theme.js swaps in the on-demand ASCII render (/ascii/...).
+   Anything without one (external or SVG content) falls back to grayscale. */
 html[data-theme="node"] img[data-ascii-src] {
   background-color: #000 !important;
 }
