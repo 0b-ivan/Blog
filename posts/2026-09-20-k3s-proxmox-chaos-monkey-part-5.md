@@ -25,8 +25,8 @@ tags:
   - DevOps
 search_queries:
   - query: >-
-      Wie teste ich Pod Failover meines Blogs mit einem Chaos Monkey in K3s auf
-      Proxmox?
+      Wie teste ich Kubernetes Pod Failover mit einem Chaos Monkey in K3s
+      Staging?
     maxRank: 1
   - query: Wie begrenze ich den Blast Radius eines Chaos Monkey in K3s?
     maxRank: 1
