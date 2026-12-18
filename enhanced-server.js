@@ -139,10 +139,16 @@ function injectArticleFooter(html, markup) {
     return `${html.slice(0, relatedIndex)}${markup}\n        ${html.slice(relatedIndex)}`;
   }
 
-  const navigationMarker = '<p><a class="read-more" href="/">';
-  const navigationIndex = html.indexOf(navigationMarker);
-  if (navigationIndex >= 0) {
-    return `${html.slice(0, navigationIndex)}${markup}\n        ${html.slice(navigationIndex)}`;
+  for (const marker of ['<nav class="post-pager"', '<p><a class="read-more" href="/">']) {
+    const index = html.indexOf(marker);
+    if (index >= 0) {
+      return `${html.slice(0, index)}${markup}\n        ${html.slice(index)}`;
+    }
+  }
+
+  const articleEnd = html.lastIndexOf('</article>');
+  if (articleEnd >= 0) {
+    return `${html.slice(0, articleEnd)}  ${markup}\n      ${html.slice(articleEnd)}`;
   }
 
   return html;
