@@ -408,10 +408,7 @@ jobs:
           HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
           HETZNER_KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
           GHCR_TOKEN: ${{ github.token }}
-          GHCR_USER: ${{ github.actor }}
-          BLOG_IMAGE: ${{ steps.meta.outputs.blog_image }}
-          SEARCH_IMAGE: ${{ steps.meta.outputs.search_image }}
-          PDF_IMAGE: ${{ steps.meta.outputs.pdf_image }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
           EXPECTED_VERSION: ${{ steps.meta.outputs.build_version }}
         shell: bash
         run: |
@@ -423,71 +420,19 @@ jobs:
 
           PORT="${HETZNER_PORT:-22}"
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$HETZNER_SSH_KEY" > ~/.ssh/hetzner_deploy
-          chmod 600 ~/.ssh/hetzner_deploy
-          printf '%s\n' "$HETZNER_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-          SSH_OPTS=(-i ~/.ssh/hetzner_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          printf '%s\n' "$HETZNER_SSH_KEY" > ~/.ssh/hetzner_staging
+          chmod 600 ~/.ssh/hetzner_staging
+          printf '%s\n' "$HETZNER_KNOWN_HOSTS" > ~/.ssh/known_hosts_hetzner_staging
+          chmod 600 ~/.ssh/known_hosts_hetzner_staging
 
-          scp "${SSH_OPTS[@]}" -P "$PORT" ops/hetzner/staging/docker-compose.yml \
-            "${HETZNER_USER}@${HETZNER_HOST}:/tmp/kernel-notes-staging-compose.yml"
-
-          printf '%s' "$GHCR_TOKEN" | ssh "${SSH_OPTS[@]}" -p "$PORT" "${HETZNER_USER}@${HETZNER_HOST}" \
-            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
-
-          ssh "${SSH_OPTS[@]}" -p "$PORT" "${HETZNER_USER}@${HETZNER_HOST}" \
-            bash -s -- "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE" "$EXPECTED_VERSION" <<'REMOTE'
-          set -euo pipefail
-          BLOG_IMAGE="$1"
-          SEARCH_IMAGE="$2"
-          PDF_IMAGE="$3"
-          EXPECTED_VERSION="$4"
-          DEPLOY_DIR="/opt/Blog/staging"
-          COMPOSE_FILE="${DEPLOY_DIR}/docker-compose.yml"
-          ENV_FILE="${DEPLOY_DIR}/.env"
-          BLOG_CONTAINER="kernel-notes-staging-blog"
-          SEARCH_CONTAINER="kernel-notes-staging-search"
-          PDF_CONTAINER="kernel-notes-staging-pdf"
-
-          mkdir -p "$DEPLOY_DIR"
-          mv /tmp/kernel-notes-staging-compose.yml "$COMPOSE_FILE"
-
-          PREVIOUS_BLOG_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$BLOG_CONTAINER" 2>/dev/null || true)"
-          PREVIOUS_SEARCH_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$SEARCH_CONTAINER" 2>/dev/null || true)"
-          PREVIOUS_PDF_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$PDF_CONTAINER" 2>/dev/null || true)"
-
-          write_env() {
-            printf 'STAGING_BLOG_IMAGE=%s\nSTAGING_SEARCH_IMAGE=%s\nSTAGING_PDF_IMAGE=%s\n' "$1" "$2" "$3" > "$ENV_FILE"
-          }
-
-          compose() {
-            docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
-          }
-
-          write_env "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE"
-          compose pull
-          compose up -d --remove-orphans
-
-          for attempt in $(seq 1 60); do
-            version="$(curl -fsS --max-time 10 http://127.0.0.1:1887/build-info.json 2>/dev/null \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("version", ""))' 2>/dev/null || true)"
-            if [ "$(curl -fsS --max-time 10 http://127.0.0.1:1887/healthz 2>/dev/null || true)" = ok ] \
-              && [ "$version" = "$EXPECTED_VERSION" ]; then
-              echo "Hetzner staging fallback serves ${EXPECTED_VERSION}."
-              docker image prune -f >/dev/null || true
-              exit 0
-            fi
-            sleep 2
-          done
-
-          echo "::warning::Hetzner staging fallback did not become healthy with ${EXPECTED_VERSION}; rolling back."
-          compose logs --tail=80 blog || true
-          if [ -n "$PREVIOUS_BLOG_IMAGE" ]; then
-            write_env "$PREVIOUS_BLOG_IMAGE" "${PREVIOUS_SEARCH_IMAGE:-$SEARCH_IMAGE}" "${PREVIOUS_PDF_IMAGE:-$PDF_IMAGE}"
-            compose up -d --remove-orphans || true
-          fi
-          exit 1
-          REMOTE
+          # Der Key ist auf dem Server per command= auf ops/hetzner/staging/deploy-forced-command.sh
+          # festgelegt: nur "deploy <sha> <version>", GHCR-Token über stdin.
+          printf '%s\n' "$GHCR_TOKEN" | ssh \
+            -i ~/.ssh/hetzner_staging -p "$PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts_hetzner_staging" \
+            "${HETZNER_USER}@${HETZNER_HOST}" \
+            "deploy ${SOURCE_SHA} ${EXPECTED_VERSION}"
 
       - name: Pin staging GitOps state to built images
         if: steps.deploy_mode.outputs.build_images == 'true'
