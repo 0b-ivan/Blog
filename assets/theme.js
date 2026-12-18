@@ -52,12 +52,42 @@
     globalThis.document.querySelectorAll('img[data-ascii-src]').forEach(swapImage);
   };
 
+  // SVG diagrams drawn on white would be glaring panels in NODE mode. Their
+  // mean luminance is measured once (same-origin, 32px canvas) and light ones
+  // get data-svg-tone="light", which theme-node.css inverts to white on black.
+  const measureSvg = (img) => {
+    if (img.dataset.svgTone) return;
+    try {
+      const size = 32;
+      const canvas = globalThis.document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += (data[i + 3] / 255) * ((0.2126 * data[i]) + (0.7152 * data[i + 1]) + (0.0722 * data[i + 2])) / 255;
+      }
+      img.dataset.svgTone = sum / (size * size) > 0.5 ? 'light' : 'dark';
+    } catch {
+      img.dataset.svgTone = 'dark';
+    }
+  };
+  const toneSvgs = () => {
+    globalThis.document.querySelectorAll('.terminal-content img[src$=".svg"]:not([data-svg-tone])').forEach((img) => {
+      if (img.complete && img.naturalWidth) measureSvg(img);
+      else img.addEventListener('load', () => measureSvg(img), { once: true });
+    });
+  };
+
   const apply = (theme) => {
     const changed = root.dataset.theme !== theme;
     root.dataset.theme = theme;
     root.style.colorScheme = theme === 'node' ? 'dark' : 'light';
     globalThis.document.querySelectorAll('[data-theme-toggle]').forEach(syncToggle);
     swapImages();
+    if (theme === 'node') toneSvgs();
     if (changed) {
       globalThis.document.dispatchEvent(new globalThis.CustomEvent('kn-themechange', { detail: { theme } }));
     }
@@ -141,6 +171,7 @@
           added.querySelectorAll?.('img[data-ascii-src]').forEach(swapImage);
         });
       }
+      toneSvgs();
     });
     observer.observe(root, { childList: true, subtree: true });
   }
@@ -181,6 +212,10 @@
     if (!rendered) header.appendChild(button);
   };
 
-  if (globalThis.document.readyState === 'loading') globalThis.document.addEventListener('DOMContentLoaded', mount);
-  else mount();
+  const ready = () => {
+    mount();
+    if (isNode()) toneSvgs();
+  };
+  if (globalThis.document.readyState === 'loading') globalThis.document.addEventListener('DOMContentLoaded', ready);
+  else ready();
 })();
