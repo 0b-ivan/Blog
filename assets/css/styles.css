@@ -159,6 +159,7 @@ body {
 :root {
   /* Ein Seitencontainer für alle Views: Header, Inhalt und Footer fluchten. */
   --page-width: 980px;
+  --header-inline: clamp(1rem, 2.5vw, 2rem);
   /* Eine Überschriften-Skala für alle Views; der Dunkelmodus setzt nur die
      Werte neu, die Reihenfolge h1 > h2 > h3 bleibt in beiden Modi gleich. */
   --h1-size: clamp(2rem, 4.6vw, 3.3rem);
@@ -1323,4 +1324,18 @@ html.js .reveal:not(.in) {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Header and navigation span the full viewport on every page (logo far
+   left, toggle far right); content and footer stay in the page column. */
+.site-header {
+  width: calc(100% - 1.5rem);
+  max-width: none;
+  padding-inline: var(--header-inline);
+}
+
+@media (max-width: 620px) {
+  .site-header {
+    width: calc(100% - 1rem);
+  }
 }
