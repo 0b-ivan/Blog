@@ -9,22 +9,6 @@ function read(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-function outputValue(workflow, key, source) {
-  const prefix = `echo "${key}=`;
-  const line = workflow.split(/\r?\n/).find((candidate) => candidate.includes(prefix));
-  if (!line) {
-    throw new Error(`${source}: missing ${key} output`);
-  }
-
-  const start = line.indexOf(prefix) + prefix.length;
-  const end = line.indexOf('"', start);
-  if (end === -1) {
-    throw new Error(`${source}: malformed ${key} output`);
-  }
-
-  return line.slice(start, end);
-}
-
 function expect(condition, message) {
   if (!condition) {
     throw new Error(message);
