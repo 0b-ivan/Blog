@@ -578,3 +578,10 @@ html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
 html[data-theme="node"] .reading-progress-burst {
   display: none !important;
 }
+
+/* Flat bar from edge to edge: the rule under the header runs the whole width. */
+html[data-theme="node"] .site-header {
+  width: 100% !important;
+  margin-inline: 0 !important;
+  border-radius: 0 !important;
+}
