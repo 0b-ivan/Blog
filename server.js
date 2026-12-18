@@ -835,7 +835,7 @@ function renderPostPage(post, relatedPosts = [], adjacentPosts = {}) {
     <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
     <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
-    <link rel="stylesheet" href="/styles.css?v=20261218-5" />
+    <link rel="stylesheet" href="/styles.css?v=20261218-6" />
     <link rel="stylesheet" href="/image-viewer.css?v=20260819-3" />
     <link rel="stylesheet" href="/assets/related-posts.css" />
     <link rel="stylesheet" href="/assets/css/glossary.css" />

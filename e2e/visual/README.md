@@ -6,7 +6,7 @@ Drei Gates, Workflow `.github/workflows/visual-quality.yml`:
 |------|-----|----|
 | Visual Regression | 13 Views × hell/dunkel × Desktop/Mobil = 52 Screenshots | `visual.spec.js`, Baselines in `__screenshots__/` |
 | axe | WCAG 2.2 AA, alle Views, beide Themes (Desktop) | `a11y.spec.js` |
-| Lighthouse | Perf ≥ 0.8, a11y = 1, CLS ≤ 0.05, LCP ≤ 4.5 s, Kontrast, Bildgrößen | `lighthouserc.js` |
+| Lighthouse | Perf ≥ 0.8, a11y = 1, CLS ≤ 0.05, LCP ≤ 5,5 s, Kontrast, Bildgrößen | `lighthouserc.js` |
 
 Alles läuft gegen **Fixture-Content** (`fixtures/`), nicht gegen `posts/`. `prepare-root.js` baut eine Kopie der App, in der Posts, Archiv, Snippets und Content-Bilder durch die Fixtures ersetzt sind. Ein neuer Artikel ändert also nie eine Baseline. Upstreams (Suche, Wissensnetz, K8s-Status, Analytics) sind in `views.js` gemockt, die Uhr steht auf `2026-12-01`, Canvas (force-graph) ist maskiert.
 
