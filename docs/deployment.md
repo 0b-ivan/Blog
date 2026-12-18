@@ -167,9 +167,9 @@ Hetzner bleibt damit auf demselben freigegebenen `main`-Stand und dient als Stan
 
 Bei reinen Content-Änderungen vermeidet dieser Pfad einen vollständigen Image-Rebuild. Stattdessen werden Content und History in persistente Docker-Volumes synchronisiert und Kernel Grep live reindiziert.
 
-Bei Runtime- oder Anwendungsänderungen werden Blog und Search als neue Images gebaut und per Docker Compose ausgerollt.
+Bei Runtime- oder Anwendungsänderungen baut Hetzner keine eigenen Images. `cd.yml` wartet, bis `cd-k8s-production.yml` für denselben Commit die Image-Pins auf `production-gitops` veröffentlicht hat, und rollt genau diese Tags (`<git-sha>`) für Blog, Search und PDF per Docker Compose aus. Hetzner fährt damit dieselben Artefakte, die Staging-Gate und K3s durchlaufen haben.
 
-Damit der parallele K3s-Build denselben Commit gefahrlos veröffentlichen kann, verwendet Hetzner für commit-spezifische Images den Tag `<git-sha>-hetzner`. K3s behält den rohen `<git-sha>`-Tag. Die beiden Workflows können dadurch nicht mehr denselben GHCR-Tag gegenseitig überschreiben.
+Der Pin wird vor dem Cluster-Rollout geschrieben. Ein Hetzner-Deploy funktioniert deshalb auch, wenn das Heim-Cluster offline ist. Scheitert der K3s-Lauf vor dem Pin, bricht auch der Hetzner-Deploy ab, statt ungepinnte Images auszurollen. Ohne K3s-Lauf für den Commit (keine image-relevante Änderung) verwendet Hetzner die aktuellen Pins.
 
 ### Ressourcenbewusste K3s-Rollouts
 
