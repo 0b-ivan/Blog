@@ -347,7 +347,7 @@
     const publicationLabel = total === 1 ? 'Veröffentlichung' : 'Veröffentlichungen';
     return `<div class="heatmap-summary"><strong>${total} ${publicationLabel} im letzten Jahr</strong><span>${now.getUTCFullYear()}</span></div>
       <div class="heatmap-chart">
-        <svg class="publication-heatmap" viewBox="0 0 720 118" role="img" aria-label="Heatmap der Veröffentlichungen in den letzten 52 Wochen">
+        <svg class="publication-heatmap" viewBox="0 0 720 118" role="group" aria-label="Heatmap der Veröffentlichungen in den letzten 52 Wochen">
           <g class="heatmap-labels">${monthLabels.join('')}<text x="3" y="47">Mo</text><text x="3" y="73">Mi</text><text x="3" y="99">Fr</text></g>${cells.join('')}
         </svg>
       </div>

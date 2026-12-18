@@ -1052,14 +1052,18 @@ h1 {
 }
 
 /* Only hide for the reveal animation when JS runs (theme.js sets html.js
-   synchronously); without JS the content used to stay invisible. */
-html.js .reveal:not(.in) {
-  opacity: 0;
-  transform: translateY(18px);
-}
+   synchronously); without JS the content used to stay invisible. Scoped to
+   no-preference: as a later rule of equal specificity it used to override the
+   reduced-motion block above, so those readers got invisible cards. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .reveal:not(.in) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
 
-.reveal.in {
-  animation: riseIn 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  .reveal.in {
+    animation: riseIn 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
 @keyframes navSwipeCue {

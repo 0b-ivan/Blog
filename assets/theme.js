@@ -26,7 +26,8 @@
     const node = isNode();
     // Name the action, not the state: in dark mode the button offers HELL.
     button.textContent = node ? '[ HELL ]' : '[ DUNKEL ]';
-    button.setAttribute('aria-label', node ? 'Hellen Modus einschalten' : 'Dunkelmodus einschalten');
+    // The accessible name must start with the visible word (WCAG 2.5.3, voice control).
+    button.setAttribute('aria-label', node ? 'Hell: hellen Modus einschalten' : 'Dunkel: Dunkelmodus einschalten');
     button.title = node ? 'Zum hellen Modus wechseln' : 'Zum Dunkelmodus (NODE) wechseln';
   };
 
@@ -185,11 +186,19 @@
 
   const mount = () => {
     const header = globalThis.document.querySelector('.site-header');
-    if (!header || header.querySelector('[data-theme-toggle]')) return;
-    const button = globalThis.document.createElement('button');
-    button.type = 'button';
-    button.className = 'theme-toggle';
-    button.dataset.themeToggle = '';
+    if (!header) return;
+    // The server renders the button (lib/theme.js) so the header has its final
+    // height at first paint; inserting it here shifted the mobile layout (CLS).
+    let button = header.querySelector('[data-theme-toggle]');
+    if (button?.dataset.themeToggleReady) return;
+    const rendered = Boolean(button);
+    if (!button) {
+      button = globalThis.document.createElement('button');
+      button.type = 'button';
+      button.className = 'theme-toggle';
+      button.dataset.themeToggle = '';
+    }
+    button.dataset.themeToggleReady = 'true';
     syncToggle(button);
     button.addEventListener('click', () => {
       const next = root.dataset.theme === 'node' ? 'light' : 'node';
@@ -200,7 +209,7 @@
       }
       apply(next);
     });
-    header.appendChild(button);
+    if (!rendered) header.appendChild(button);
   };
 
   const ready = () => {
