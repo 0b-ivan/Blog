@@ -317,10 +317,28 @@ md.use(mdAbbr);
 
 const defaultAbbrOpenRule = md.renderer.rules.abbr_open
   || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+// Everyday words that happen to be glossary aliases: never underline them.
+const GLOSSARY_STOPWORDS = new Set(['port', 'ports', 'unit', 'units', 'image', 'images', 'age']);
+const defaultAbbrCloseRule = md.renderer.rules.abbr_close
+  || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+
 md.renderer.rules.abbr_open = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   const label = tokens[idx + 1]?.content || '';
   const key = canonicalGlossaryKey(label);
+
+  // Mark a glossary term once per article (first use), like a footnote:
+  // underlining every repeat turned whole paragraphs into link noise.
+  if (key && env && typeof env === 'object') {
+    env.glossarySeen = env.glossarySeen || new Set();
+    const skip = GLOSSARY_STOPWORDS.has(label.trim().toLowerCase()) || env.glossarySeen.has(key);
+    env.glossarySeen.add(key);
+    if (skip) {
+      const close = tokens.slice(idx + 1).find((candidate) => candidate.type === 'abbr_close');
+      if (close) close.meta = { ...(close.meta || {}), glossarySkip: true };
+      return '';
+    }
+  }
 
   if (key) {
     token.attrJoin('class', 'glossary-term');
@@ -330,6 +348,10 @@ md.renderer.rules.abbr_open = (tokens, idx, options, env, self) => {
 
   return defaultAbbrOpenRule(tokens, idx, options, env, self);
 };
+
+md.renderer.rules.abbr_close = (tokens, idx, options, env, self) => (
+  tokens[idx].meta?.glossarySkip ? '' : defaultAbbrCloseRule(tokens, idx, options, env, self)
+);
 
 function transformWikiLinks(content, activeSlugs = []) {
   return content.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_match, target, label) => {
