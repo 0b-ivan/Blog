@@ -31,6 +31,7 @@ IFS= read -r GHCR_TOKEN || true
 BLOG_IMAGE="${REGISTRY}/kernel-notes-blog:${SHA}"
 SEARCH_IMAGE="${REGISTRY}/kernel-notes-search:${SHA}"
 PDF_IMAGE="${REGISTRY}/kernel-notes-pdf:${SHA}"
+CONTENT_IMAGE="${REGISTRY}/kernel-notes-content:${SHA}"
 
 mkdir -p "$DEPLOY_DIR"
 TMP="$(mktemp -d)"
@@ -45,13 +46,17 @@ mv "$TMP/docker-compose.yml" "$COMPOSE_FILE"
 PREVIOUS_BLOG_IMAGE="$(docker inspect -f '{{.Config.Image}}' kernel-notes-staging-blog 2>/dev/null || true)"
 PREVIOUS_SEARCH_IMAGE="$(docker inspect -f '{{.Config.Image}}' kernel-notes-staging-search 2>/dev/null || true)"
 PREVIOUS_PDF_IMAGE="$(docker inspect -f '{{.Config.Image}}' kernel-notes-staging-pdf 2>/dev/null || true)"
+PREVIOUS_CONTENT_IMAGE="$(docker inspect -f '{{.Config.Image}}' kernel-notes-staging-content 2>/dev/null || true)"
+PREVIOUS_BLOG_VERSION="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kernel-notes-staging-blog 2>/dev/null | sed -n 's/^BLOG_VERSION=//p' | head -n1 || true)"
 
+# Argumente: blog search pdf content version. Content und Version gehören zur
+# Umgebung, nicht zum Software-Image; beim Rollback bleiben sie beim alten Stand.
 write_env() {
-  printf 'STAGING_BLOG_IMAGE=%s\nSTAGING_SEARCH_IMAGE=%s\nSTAGING_PDF_IMAGE=%s\n' "$1" "$2" "$3" > "$ENV_FILE"
+  printf 'STAGING_BLOG_IMAGE=%s\nSTAGING_SEARCH_IMAGE=%s\nSTAGING_PDF_IMAGE=%s\nSTAGING_CONTENT_IMAGE=%s\nSTAGING_BLOG_VERSION=%s\n' "$1" "$2" "$3" "$4" "$5" > "$ENV_FILE"
 }
 compose() { docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
 
-write_env "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE"
+write_env "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE" "$CONTENT_IMAGE" "$EXPECTED_VERSION"
 
 # Login nur in einem Wegwerf-Config-Verzeichnis, damit kein Token liegen bleibt.
 export DOCKER_CONFIG="$TMP/docker"
@@ -78,7 +83,7 @@ done
 echo "Hetzner staging fallback did not become healthy with ${EXPECTED_VERSION}; rolling back." >&2
 compose logs --tail=80 blog >&2 || true
 if [ -n "$PREVIOUS_BLOG_IMAGE" ]; then
-  write_env "$PREVIOUS_BLOG_IMAGE" "${PREVIOUS_SEARCH_IMAGE:-$SEARCH_IMAGE}" "${PREVIOUS_PDF_IMAGE:-$PDF_IMAGE}"
+  write_env "$PREVIOUS_BLOG_IMAGE" "${PREVIOUS_SEARCH_IMAGE:-$SEARCH_IMAGE}" "${PREVIOUS_PDF_IMAGE:-$PDF_IMAGE}" "${PREVIOUS_CONTENT_IMAGE:-$CONTENT_IMAGE}" "$PREVIOUS_BLOG_VERSION"
   compose up -d --remove-orphans || true
 fi
 exit 1
