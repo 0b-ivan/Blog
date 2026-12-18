@@ -506,6 +506,14 @@ html[data-theme="node"] .terminal-content .mermaid svg {
   filter: grayscale(1) contrast(1.35) brightness(1.05);
 }
 
+/* Diagrams drawn on white (measured in assets/theme.js): white on black. */
+html[data-theme="node"] .terminal-content img[src$=".svg"][data-svg-tone="light"] {
+  filter: invert(1) grayscale(1) contrast(1.2);
+  /* The filter also inverts the frame: pre-invert it to stay white on black. */
+  border-color: #000 !important;
+  background-color: #fff !important;
+}
+
 html[data-theme="node"] .terminal-content img[src$=".svg"] {
   border: 1px solid #fff !important;
   padding: 0.5rem;
