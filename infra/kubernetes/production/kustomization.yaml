@@ -4,13 +4,14 @@ namespace: blog-production
 resources:
   - namespace.yaml
   - ../base
+  - blog-failover-nodeport.yaml
 images:
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: 3ed51b3125d05f1ee151e12087503637f9b94a9a
+    newTag: 985445ef008bfa3a4971c6a01c1d08059a74c5df
   - name: ghcr.io/0b-ivan/kernel-notes-search
     newTag: 50a1ffe310870db53bcc6497641e20d71c695475
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: 3ed51b3125d05f1ee151e12087503637f9b94a9a
+    newTag: 985445ef008bfa3a4971c6a01c1d08059a74c5df
   - name: ghcr.io/0b-ivan/kernel-notes-status
     newTag: 7806d419b019ec0ff1721eea9a7fd3dede094fee
   - name: ghcr.io/0b-ivan/kernel-notes-content
