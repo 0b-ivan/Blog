@@ -605,6 +605,17 @@ h1 {
   pointer-events: none;
 }
 
+/* Once article-hero-motion.js has measured the hero, the shared cover layer
+   ends 3rem below it and fades out there. The body stays transparent (the
+   fade still runs into the article), but prose no longer sits on the image:
+   with the fixed clamp() height it covered the first paragraphs, contrast
+   1.4-2.4:1 on bright covers. Without JS the clamp() height above applies. */
+.terminal-post--article[style*="--article-hero-height"]::before {
+  height: calc(var(--article-hero-height) + 3rem);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 3rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 3rem), transparent 100%);
+}
+
 .terminal-post--article > * {
   position: relative;
   z-index: 1;
@@ -707,15 +718,6 @@ h1 {
 
 .terminal-post--article .terminal-content {
   padding-top: clamp(2rem, 4vw, 3.25rem);
-  /* The cover layer (::before) is taller than the hero. Fade the body to an
-     opaque surface before the first line of text so prose never sits on the
-     image (contrast was 1.4-2.4:1 on bright covers). */
-  background: linear-gradient(
-    180deg,
-    rgba(12, 18, 27, 0) 0,
-    rgba(12, 18, 27, 0.94) 1.6rem,
-    var(--terminal-surface) 2rem
-  );
 }
 
 .terminal-content h2,
