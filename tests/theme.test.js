@@ -97,9 +97,25 @@ describe('ASCII-art photos for the NODE mode', () => {
   });
 
   it('adds data-ascii-src without touching the original src', () => {
+    const html = addAsciiSources('<img src="/assets/posts/example-post/01-photo.png" alt="Foto">', fixtureRoot);
+    expect(html).toBe('<img data-ascii-src="/ascii/assets/posts/example-post/01-photo.png" src="/assets/posts/example-post/01-photo.png" alt="Foto">');
+    expect(addAsciiSources(html, fixtureRoot)).toBe(html);
+  });
+
+  it('swaps the profile photo for its turntable strip in NODE mode only', () => {
     const html = addAsciiSources('<img src="/assets/profile-obivan.PNG" alt="Ivan">');
-    expect(html).toBe('<img data-ascii-src="/ascii/assets/profile-obivan.PNG" src="/assets/profile-obivan.PNG" alt="Ivan">');
-    expect(addAsciiSources(html)).toBe(html);
+    expect(html).toBe('<img data-ascii-src="/ascii/assets/profile-obivan-turn.jpg" data-ascii-frames="9" src="/assets/profile-obivan.PNG" alt="Ivan">');
+    const css = fs.readFileSync(path.join(root, 'assets/css/theme-node.css'), 'utf8');
+    expect(css).toMatch(/img\[data-ascii-frames\]\.is-turning\s*\{\s*animation: kn-turn [\d.]+s steps\(9, jump-none\) 1 both/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*html\[data-theme="node"\] img\[data-ascii-frames\]\.is-turning\s*\{\s*animation: none/);
+  });
+
+  it('renders the turntable strip as whole, equally tall frames', () => {
+    const strip = fs.readFileSync(path.join(root, 'assets/profile-obivan-turn.jpg'));
+    const svg = renderAsciiSvg(strip, 'jpg', 80, { portrait: true });
+    const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg).map(Number);
+    expect(h).toBe(w * 9);
+    expect(svg.match(/<text /g).length % 9).toBe(0);
   });
 
   it('exposes the cover render as a CSS variable', () => {
