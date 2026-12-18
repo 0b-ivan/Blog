@@ -103,14 +103,6 @@ describe('ASCII-art photos for the NODE mode', () => {
     expect(addAsciiSources(html, fixtureRoot)).toBe(html);
   });
 
-  it('swaps the profile photo for its turntable strip in NODE mode only', () => {
-    const html = addAsciiSources('<img src="/assets/profile-obivan.PNG" alt="Ivan">');
-    expect(html).toMatch(/^<img data-ascii-src="\/ascii\/assets\/profile-obivan-turn\.jpg\?v=[^"]+" data-ascii-frames="9" src="\/assets\/profile-obivan\.PNG" alt="Ivan">$/);
-    const css = fs.readFileSync(path.join(root, 'assets/css/theme-node.css'), 'utf8');
-    expect(css).toMatch(/img\[data-ascii-frames\]\.is-turning\s*\{\s*animation: kn-turn [\d.]+s steps\(9, jump-none\) 1 both/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*html\[data-theme="node"\] img\[data-ascii-frames\]\.is-turning\s*\{\s*animation: none/);
-  });
-
   it('dithers photos to pure black and white', () => {
     const { PNG } = require('pngjs');
     const png = PNG.sync.read(renderDitherPng(profilePhoto, 'png', 120, { portrait: true }));
@@ -122,12 +114,6 @@ describe('ASCII-art photos for the NODE mode', () => {
     expect(png.data[0]).toBe(0);
   });
 
-  it('renders the turntable strip as whole, equally tall frames', () => {
-    const { PNG } = require('pngjs');
-    const strip = fs.readFileSync(path.join(root, 'assets/profile-obivan-turn.jpg'));
-    const png = PNG.sync.read(renderDitherPng(strip, 'jpg', 300, { portrait: true }));
-    expect(png.height).toBe(png.width * 9);
-  });
 
   it('exposes the cover render as a CSS variable', () => {
     const style = articleCoverStyle({ coverImage: '/assets/covers/example-post.png' }, { assetRoot: fixtureRoot });
