@@ -155,6 +155,35 @@ function addStatusNavigation(html) {
   );
 }
 
+// Snippets, Glossar and Wissensnetz are three views of the same knowledge
+// base: one "Wissen" entry in the nav (a disclosure menu on wide screens,
+// the plain links inline once the nav wraps on small screens).
+const KNOWLEDGE_LINKS = ['/snippets/', '/glossary', '/knowledge'];
+
+function groupKnowledgeNavigation(html) {
+  return html.replace(
+    /(<nav\b[^>]*class="[^"]*\bmain-nav\b[^"]*"[^>]*>)([\s\S]*?)(<\/nav>)/gi,
+    (match, openingTag, navigation, closingTag) => {
+      if (navigation.includes('data-nav-group')) return match;
+      const links = KNOWLEDGE_LINKS.map((href) => {
+        const pattern = new RegExp(`\\s*<a\\b[^>]*href="${href.replace(/[/]/g, '\\/')}"[^>]*>[^<]*<\\/a>`, 'i');
+        return (navigation.match(pattern) || [])[0] || '';
+      });
+      if (links.some((link) => !link)) return match;
+      let rest = navigation;
+      for (const link of links) rest = rest.replace(link, '');
+      const group = '\n        <div class="nav-group" data-nav-group>'
+        + '<button type="button" class="nav-group__toggle" aria-expanded="false" aria-controls="nav-group-wissen">Wissen</button>'
+        + `<div class="nav-group__menu" id="nav-group-wissen">${links.map((link) => link.trim()).join('')}</div>`
+        + '</div>';
+      // The group takes the place of the first knowledge link (after Themen).
+      const anchor = rest.match(/<a\b[^>]*href="\/#topics"[^>]*>[^<]*<\/a>/i);
+      const grouped = anchor ? rest.replace(anchor[0], `${anchor[0]}${group}`) : `${group}${rest}`;
+      return `${openingTag}${grouped}${closingTag}`;
+    }
+  );
+}
+
 function addGrepNavigation(html) {
   return html.replace(
     /(<nav\b[^>]*class="[^"]*\bmain-nav\b[^"]*"[^>]*>)([\s\S]*?)(<\/nav>)/gi,
@@ -245,7 +274,7 @@ function hardenHtml(html) {
   return addNavigationCueAssets(
     addKernelGrepAssets(
       moveMetaNavigationToFooter(
-        addGrepNavigation(addStatusNavigation(localizeBrowserDependencies(html)))
+        groupKnowledgeNavigation(addGrepNavigation(addStatusNavigation(localizeBrowserDependencies(html))))
       )
     )
   );

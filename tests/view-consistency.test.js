@@ -35,3 +35,13 @@ describe('article pager', () => {
     expect(findAdjacentPosts(posts, { slug: 'c' })).toEqual({ newer: null, older: { slug: 'b' } });
   });
 });
+
+describe('knowledge nav group', () => {
+  it('groups Snippets, Glossar and Wissensnetz under "Wissen" without losing a link', () => {
+    const html = '<html><body><header class="site-header"><nav class="main-nav"><a href="/#posts">Artikel</a><a href="/#topics">Themen</a><a href="/snippets/" aria-current="page">Snippets</a><a href="/glossary">Glossar</a><a href="/knowledge">Wissensnetz</a><a href="/archive">Archiv</a></nav></header><main></main></body></html>';
+    const nav = hardenHtml(html).match(/<nav class="main-nav"[\s\S]*?<\/nav>/)[0];
+    expect(nav).toContain('data-nav-group');
+    expect([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['/#posts', '/#topics', '/snippets/', '/glossary', '/knowledge', '/archive', '/status']);
+    expect(nav).toMatch(/nav-group__menu[^>]*><a href="\/snippets\/" aria-current="page">/);
+  });
+});

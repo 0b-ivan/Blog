@@ -641,3 +641,48 @@ html[data-theme="node"] .legal-card:has(> h1) {
   padding-inline: 0 !important;
   border: 0 !important;
 }
+
+html[data-theme="node"] .nav-group__toggle {
+  min-height: 44px;
+  border: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+}
+
+html[data-theme="node"] .nav-group__toggle:hover {
+  background: #fff !important;
+  color: #000 !important;
+}
+
+html[data-theme="node"] .nav-group.is-current > .nav-group__toggle {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+html[data-theme="node"] .nav-group.is-current > .nav-group__toggle::before {
+  content: ">\00a0";
+}
+
+html[data-theme="node"] .nav-group__toggle::after {
+  content: "\00a0[+]";
+}
+
+html[data-theme="node"] .nav-group.is-open > .nav-group__toggle::after {
+  content: "\00a0[-]";
+}
+
+html[data-theme="node"] .nav-group__menu {
+  background-color: #000 !important;
+  border: 1px solid #fff !important;
+}
+
+@media (max-width: 1100px) {
+  html[data-theme="node"] .nav-group,
+  html[data-theme="node"] .nav-group__menu {
+    display: contents !important;
+  }
+}
