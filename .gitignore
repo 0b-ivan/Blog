@@ -40,3 +40,8 @@ posts/_Quellen/
 *.agekey
 infra/kubernetes/staging/secrets/*.plain.yaml
 infra/kubernetes/staging/secrets/*.decrypted.yaml
+
+# Visual quality checks (e2e/visual)
+.lighthouseci/
+test-results/
+playwright-report/

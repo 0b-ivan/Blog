@@ -1,0 +1,15 @@
+{
+  "name": "kernel-notes-visual-checks",
+  "private": true,
+  "description": "Visual regression, axe a11y and Lighthouse budgets. Runs inside the pinned Playwright container, see README.md.",
+  "scripts": {
+    "test": "playwright test",
+    "update": "playwright test --update-snapshots=all visual.spec.js",
+    "lighthouse": "lhci autorun --config=./lighthouserc.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.18.0",
+    "@playwright/test": "1.66.1"
+  }
+}

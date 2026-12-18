@@ -1,0 +1,104 @@
+name: Visual Quality
+
+# Visual regression (13 views x hell/dunkel x Desktop/Mobil), axe a11y in both
+# themes and Lighthouse budgets. Runs against fixture content (e2e/visual/fixtures),
+# so publishing an article never changes a baseline.
+# Baselines are only valid for this exact container image: bump the tag and the
+# digest together with @playwright/test in e2e/visual/package.json, then
+# regenerate with e2e/visual/run.sh --update (or dispatch with update_baselines).
+
+on:
+  pull_request:
+    paths-ignore:
+      - 'posts/**'
+      - 'archive/**'
+      - 'snippets/**'
+      - 'assets/posts/**'
+      - 'assets/covers/**'
+      - 'post-history/**'
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: Rewrite the visual baselines and upload them as an artifact
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    name: Visual regression + axe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --ipc=host --init
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Visual regression and axe
+        if: ${{ !inputs.update_baselines }}
+        env:
+          CI: 'true'
+        run: bash e2e/visual/check.sh
+
+      - name: Rewrite visual baselines
+        if: ${{ inputs.update_baselines }}
+        env:
+          CI: 'true'
+        run: bash e2e/visual/check.sh --update
+
+      - name: Upload new baselines
+        if: ${{ inputs.update_baselines }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-baselines
+          path: e2e/visual/__screenshots__/
+          retention-days: 7
+
+      - name: Upload diff report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-report
+          path: |
+            /tmp/kernel-notes-visual-report/
+            /tmp/kernel-notes-visual-results/
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse budgets
+    if: ${{ !inputs.update_baselines }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --ipc=host --init
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lighthouse CI
+        env:
+          CI: 'true'
+        run: bash e2e/visual/check.sh lighthouse
+
+      - name: Upload Lighthouse reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: e2e/visual/.lighthouseci/
+          retention-days: 7
+          if-no-files-found: ignore
