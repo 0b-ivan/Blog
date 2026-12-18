@@ -427,3 +427,15 @@ html[data-theme="node"] .knowledge-network__layers button[aria-pressed="false"] 
   .statistics-panel { padding: 14px; }
   .heatmap-footer { align-items: flex-start; flex-direction: column; }
 }
+
+.knowledge-network__retry {
+  margin-left: 0.5rem;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
