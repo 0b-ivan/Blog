@@ -77,12 +77,16 @@ describe('article hero cover readability', () => {
     expect(articleCss).toMatch(/@media \(max-width: 620px\)[\s\S]*?\.article-hero--has-cover::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(3\.2px\)/);
     expect(articleCss).toContain('rgba(236, 248, 245, 0.96)');
   });
-  it('keeps the database-cover artwork free of rendered text behind the hero', () => {
-    const coverSvg = fs.readFileSync(
-      path.join(__dirname, '..', 'assets', 'covers', '2026-10-23-nicht-alles-muss-in-mysql.svg'),
-      'utf8'
-    );
-    expect(coverSvg).not.toMatch(/<text\b/i);
+  it('keeps vector cover artwork free of rendered text behind the hero', () => {
+    // Gilt für jedes SVG-Cover (ohne ASCII-Zwillinge). Cover sind Content: Ein
+    // Software-Release enthält nur die bereits veröffentlichten.
+    const coversDir = path.join(__dirname, '..', 'assets', 'covers');
+    const vectorCovers = fs.readdirSync(coversDir)
+      .filter((name) => name.endsWith('.svg') && !name.endsWith('.ascii.svg'));
+    for (const name of vectorCovers) {
+      const coverSvg = fs.readFileSync(path.join(coversDir, name), 'utf8');
+      expect(coverSvg, name).not.toMatch(/<text\b/i);
+    }
   });
 
 });
