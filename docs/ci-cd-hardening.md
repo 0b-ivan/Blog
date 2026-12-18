@@ -26,7 +26,13 @@ Version, Release-Name und Release-Datum sind Laufzeit-Konfiguration: `/build-inf
 
 **Einmalig auf Hetzner:** `ops/hetzner/staging/deploy-forced-command.sh` nach `/usr/local/sbin/blog-staging-deploy` neu installieren (siehe Kopfkommentar im Skript), bevor die Änderung nach `staging` gemergt wird. Das alte Skript kennt weder Content-Image noch Version und würde den Staging-Fallback zurückrollen.
 
-**Stufe 2 (Promotion, offen):** Release-PRs pinnen die in Staging verifizierten Image-Tags, `cd-k8s-production.yml` baut nichts mehr und schreibt nur noch den GitOps-State. `cd.yml` (Hetzner) übernimmt die K3s-Pins bereits.
+**Stufe 2 (Promotion, umgesetzt):** Nur `cd-staging.yml` baut Software-Images (Tag = Quell-SHA, ein SHA für Blog, Search, PDF und Status).
+
+1. *Release schneiden* (`release-production.yml`): liest die SHA aus `infra/kubernetes/staging/kustomization.yaml`, verlangt, dass alle vier Images dieselbe SHA tragen, und dass die image-relevanten Dateien (Dockerfiles, `assets` ohne Content, `config`, `lib`, `templates`, `rag`, `status-monitor`, Root-`*.js`/`*.html`, `package*.json`) zwischen dieser SHA und dem Staging-Tip identisch sind. Sonst bricht der Release ab, bis `Deploy Staging` für den neuesten Commit durch ist. Dann schreibt er die SHA in `infra/kubernetes/production/kustomization.yaml` und setzt die Zeile `# promoted-release: vX.Y.Z staging-sha <sha>`.
+2. *Deploy* (`cd-k8s-production.yml`): baut nichts. Es prüft, dass jede geänderte Pin eine 40-stellige SHA ist, dass das Image in GHCR existiert und dass der Marker zur `VERSION` passt (ein veralteter Pin in `main` kann Production so nicht zurückrollen). Dann veröffentlicht es die Pins nach `production-gitops` und setzt `BLOG_VERSION`, `BLOG_RELEASE_NAME` und `BLOG_RELEASED_AT` als Env des Blog-Deployments. Eine reine Versionsänderung startet die Pods neu.
+3. *Hetzner* (`cd.yml`): übernimmt die Pins und dieselben Env-Werte aus `production-gitops`.
+
+Nur noch der einmalige Content-Bootstrap (`kernel-notes-content`) baut in `cd-k8s-production.yml`. Content wird weiterhin unabhängig über Publications ausgeliefert.
 
 ## Anleitung: PAT durch GitHub App ersetzen
 

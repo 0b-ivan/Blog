@@ -21,6 +21,30 @@ replicas:
     count: 3
 
 patches:
+  # Version, release name and date belong to the environment, not to the
+  # promoted image. cd-k8s-production.yml rewrites these values on every
+  # deployment; a changed value restarts the blog pods.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: blog
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BLOG_VERSION
+          value: "2.4.0"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BLOG_RELEASE_NAME
+          value: "Blog UI/Layout Rebuild"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BLOG_RELEASED_AT
+          value: "2026-12-18T00:00:00Z"
   - path: content-blog-patch.yaml
   - path: content-search-patch.yaml
   - path: content-pdf-patch.yaml

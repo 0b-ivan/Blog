@@ -19,11 +19,6 @@ function expectIncludes(source, needle, message) {
 
 expectIncludes(
   workflow,
-  "if: steps.changes.outputs.search == 'true'",
-  'K3s production must only rebuild Kernel Grep when search inputs changed.'
-);
-expectIncludes(
-  workflow,
   'SEARCH_CHANGED: ${{ steps.changes.outputs.search }}',
   'GitOps publishing must know whether the search image changed.'
 );
@@ -48,13 +43,8 @@ expectIncludes(
   'The canary must require a stable new blog version instead of one lucky request.'
 );
 
-const nonFatalCacheExports = (
-  workflow.match(/cache-to: type=gha,mode=max,scope=k3s-production-[^\n]+,ignore-error=true/g) || []
-).length;
-if (nonFatalCacheExports !== 4) {
-  throw new Error(
-    `All four K3s production image builds must tolerate GitHub Actions cache export failures; found ${nonFatalCacheExports}.`
-  );
+if (/docker\/build-push-action[\s\S]*file: \.\/Dockerfile(\.search|\.pdf|\.status)?\n/.test(workflow)) {
+  throw new Error('K3s production must promote staging-verified software images instead of building them.');
 }
 expectIncludes(
   production,
