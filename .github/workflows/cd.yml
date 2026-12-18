@@ -86,11 +86,9 @@ jobs:
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             mode="${{ inputs.mode }}"
-            if [ "$mode" = "content" ]; then
-              content_changed=true
-            else
-              content_changed=false
-            fi
+            # Full-Deploys synchronisieren immer auch die Content-Volumes
+            # (die Software-Images enthalten keinen Content).
+            content_changed=true
             echo "mode=$mode" >> "$GITHUB_OUTPUT"
             echo "content_changed=$content_changed" >> "$GITHUB_OUTPUT"
             exit 0
@@ -105,7 +103,7 @@ jobs:
 
           while IFS= read -r file; do
             case "$file" in
-              posts/*|archive/*|snippets/*|assets/posts/*)
+              posts/*|archive/*|snippets/*|assets/posts/*|assets/covers/*|assets/css/article-covers.css)
                 content_changed=true
                 ;;
               *)
@@ -113,6 +111,13 @@ jobs:
                 ;;
             esac
           done < /tmp/deploy-files.txt
+
+          # Die Software-Images enthalten keinen Content. Ein Full-Deploy
+          # synchronisiert deshalb immer auch die Content-Volumes (z. B. das
+          # Covers-Volume beim ersten Deploy nach der Entkopplung).
+          if [ "$mode" = full ]; then
+            content_changed=true
+          fi
 
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "content_changed=$content_changed" >> "$GITHUB_OUTPUT"
@@ -129,6 +134,8 @@ jobs:
             archive \
             snippets \
             assets/posts \
+            assets/covers \
+            assets/css/article-covers.css \
             post-history
 
       # Hetzner runs the exact images K3s production pins on production-gitops.
@@ -205,6 +212,13 @@ jobs:
           blog_image="$(pinned_image kernel-notes-blog)"
           search_image="$(pinned_image kernel-notes-search)"
           pdf_image="$(pinned_image kernel-notes-pdf)"
+          # Version, release name and date belong to the environment (promoted image).
+          env_value() {
+            grep -A1 "name: $1\$" /tmp/production-kustomization.yaml | sed -n 's/.*value: "\(.*\)"/\1/p' | head -n1 || true
+          }
+          echo "blog_version=$(env_value BLOG_VERSION)" >> "$GITHUB_OUTPUT"
+          echo "blog_release_name_b64=$(env_value BLOG_RELEASE_NAME | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "blog_released_at=$(env_value BLOG_RELEASED_AT)" >> "$GITHUB_OUTPUT"
           echo "blog_image=${blog_image}" >> "$GITHUB_OUTPUT"
           echo "search_image=${search_image}" >> "$GITHUB_OUTPUT"
           echo "pdf_image=${pdf_image}" >> "$GITHUB_OUTPUT"
@@ -313,6 +327,11 @@ jobs:
           sync_volume kernel-notes-blog-posts "$STAGE/posts"
           sync_volume kernel-notes-blog-snippets "$STAGE/snippets"
           sync_volume kernel-notes-blog-post-assets "$STAGE/assets/posts"
+          sync_volume kernel-notes-blog-covers "$STAGE/assets/covers"
+          # Die Cover-CSS liegt im Covers-Volume (ARTICLE_COVERS_CSS), weil ein
+          # einzelnes File nicht aus einem Docker-Volume gemountet werden kann.
+          docker run --rm -v kernel-notes-blog-covers:/target -v "$STAGE/assets/css/article-covers.css:/source/article-covers.css:ro" "$HELPER_IMAGE" \
+            cp /source/article-covers.css /target/article-covers.css
           sync_volume kernel-notes-blog-archive "$STAGE/archive"
           sync_volume kernel-notes-blog-history "$STAGE/post-history"
           rm -rf "$STAGE" "$ARCHIVE"
@@ -346,19 +365,25 @@ jobs:
           BLOG_IMAGE: ${{ steps.meta.outputs.blog_image }}
           SEARCH_IMAGE: ${{ steps.meta.outputs.search_image }}
           PDF_IMAGE: ${{ steps.meta.outputs.pdf_image }}
+          BLOG_VERSION: ${{ steps.meta.outputs.blog_version }}
+          BLOG_RELEASE_NAME_B64: ${{ steps.meta.outputs.blog_release_name_b64 }}
+          BLOG_RELEASED_AT: ${{ steps.meta.outputs.blog_released_at }}
           CONTENT_CHANGED: ${{ steps.deploy_mode.outputs.content_changed }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           PORT="${HETZNER_PORT:-22}"
           ssh -i ~/.ssh/hetzner_deploy -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "${HETZNER_USER}@${HETZNER_HOST}" \
-            bash -s -- "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE" "$CONTENT_CHANGED" "$COMMIT_SHA" <<'REMOTE'
+            bash -s -- "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE" "$CONTENT_CHANGED" "$COMMIT_SHA" "$BLOG_VERSION" "$BLOG_RELEASE_NAME_B64" "$BLOG_RELEASED_AT" <<'REMOTE'
           set -euo pipefail
           BLOG_IMAGE="$1"
           SEARCH_IMAGE="$2"
           PDF_IMAGE="$3"
           CONTENT_CHANGED="$4"
           COMMIT_SHA="$5"
+          BLOG_VERSION="$6"
+          BLOG_RELEASE_NAME="$(printf '%s' "$7" | base64 -d)"
+          BLOG_RELEASED_AT="$8"
           DEPLOY_DIR="/opt/Blog"
           COMPOSE_FILE="${DEPLOY_DIR}/docker-compose.prod.yml"
           ENV_FILE="${DEPLOY_DIR}/.env.production"
@@ -415,7 +440,8 @@ jobs:
           PREVIOUS_BLOG_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$BLOG_CONTAINER" 2>/dev/null || true)"
           PREVIOUS_SEARCH_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$SEARCH_CONTAINER" 2>/dev/null || true)"
           PREVIOUS_PDF_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$PDF_CONTAINER" 2>/dev/null || true)"
-          printf 'BLOG_IMAGE=%s\nSEARCH_IMAGE=%s\nPDF_IMAGE=%s\n' "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE" > "$ENV_FILE"
+          # Compose-Env-Dateien kennen keine Quotes um Leerzeichen sicher: Release-Name ohne Anführungszeichen schreiben.
+          printf 'BLOG_IMAGE=%s\nSEARCH_IMAGE=%s\nPDF_IMAGE=%s\nBLOG_VERSION=%s\nBLOG_RELEASE_NAME=%s\nBLOG_RELEASED_AT=%s\n' "$BLOG_IMAGE" "$SEARCH_IMAGE" "$PDF_IMAGE" "$BLOG_VERSION" "$BLOG_RELEASE_NAME" "$BLOG_RELEASED_AT" > "$ENV_FILE"
           docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" pull blog search pdf
 
           rollback_deployment() {
@@ -449,6 +475,9 @@ jobs:
             sync_volume kernel-notes-blog-posts "$STAGE/posts"
             sync_volume kernel-notes-blog-snippets "$STAGE/snippets"
             sync_volume kernel-notes-blog-post-assets "$STAGE/assets/posts"
+            sync_volume kernel-notes-blog-covers "$STAGE/assets/covers"
+            docker run --rm -v kernel-notes-blog-covers:/target -v "$STAGE/assets/css/article-covers.css:/source/article-covers.css:ro" "$HELPER_IMAGE" \
+              cp /source/article-covers.css /target/article-covers.css
             sync_volume kernel-notes-blog-archive "$STAGE/archive"
             sync_volume kernel-notes-blog-history "$STAGE/post-history"
             rm -rf "$STAGE" "$ARCHIVE"
@@ -458,6 +487,7 @@ jobs:
             kernel-notes-blog-posts \
             kernel-notes-blog-snippets \
             kernel-notes-blog-post-assets \
+            kernel-notes-blog-covers \
             kernel-notes-blog-archive \
             kernel-notes-blog-history; do
             docker volume inspect "$volume" >/dev/null 2>&1 || docker volume create "$volume" >/dev/null

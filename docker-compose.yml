@@ -91,6 +91,8 @@ services:
       - ./posts:/app/posts:ro
       - ./snippets:/app/snippets:ro
       - ./assets/posts:/app/assets/posts:ro
+      - ./assets/covers:/app/assets/covers:ro
+      - ./assets/css/article-covers.css:/app/assets/css/article-covers.css:ro
       - ./archive:/content/archive:ro
       - ./post-history:/content/post-history:ro
     environment:

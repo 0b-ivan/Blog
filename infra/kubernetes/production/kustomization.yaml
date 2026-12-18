@@ -1,3 +1,4 @@
+# promoted-release: v2.5.0 staging-sha dcd24f07d19705c3c466c49036dcd27ca456890f
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: blog-production
@@ -7,13 +8,13 @@ resources:
   - blog-failover-nodeport.yaml
 images:
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: 227fbe6f417799ab1ff8928dc6820910861a3bfb
+    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
   - name: ghcr.io/0b-ivan/kernel-notes-search
-    newTag: 227fbe6f417799ab1ff8928dc6820910861a3bfb
+    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: 227fbe6f417799ab1ff8928dc6820910861a3bfb
+    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
   - name: ghcr.io/0b-ivan/kernel-notes-status
-    newTag: UNPINNED
+    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
   - name: ghcr.io/0b-ivan/kernel-notes-content
     newTag: UNPINNED
 replicas:
@@ -21,6 +22,30 @@ replicas:
     count: 3
 
 patches:
+  # Version, release name and date belong to the environment, not to the
+  # promoted image. cd-k8s-production.yml rewrites these values on every
+  # deployment; a changed value restarts the blog pods.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: blog
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BLOG_VERSION
+          value: "2.4.0"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BLOG_RELEASE_NAME
+          value: "Blog UI/Layout Rebuild"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BLOG_RELEASED_AT
+          value: "2026-12-18T00:00:00Z"
   - path: content-blog-patch.yaml
   - path: content-search-patch.yaml
   - path: content-pdf-patch.yaml

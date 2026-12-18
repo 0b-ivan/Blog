@@ -31,6 +31,7 @@ services:
       - blog-posts:/app/posts:ro
       - blog-snippets:/app/snippets:ro
       - blog-post-assets:/app/assets/posts:ro
+      - blog-covers:/app/assets/covers:ro
     environment:
       SITE_URL: https://blog.obivan.org
     logging:
@@ -56,10 +57,15 @@ services:
       - blog-posts:/app/posts:ro
       - blog-snippets:/app/snippets:ro
       - blog-post-assets:/app/assets/posts:ro
+      - blog-covers:/app/assets/covers:ro
       - blog-archive:/content/archive:ro
       - blog-history:/content/post-history:ro
     environment:
       ARCHIVE_DIR: /content/archive
+      ARTICLE_COVERS_CSS: /app/assets/covers/article-covers.css
+      BLOG_VERSION: ${BLOG_VERSION:-}
+      BLOG_RELEASE_NAME: ${BLOG_RELEASE_NAME:-}
+      BLOG_RELEASED_AT: ${BLOG_RELEASED_AT:-}
       POST_HISTORY_DIR: /content/post-history
       SEARCH_SERVICE_URL: http://search:8090/search
       PDF_SERVICE_URL: http://pdf:8092
@@ -92,6 +98,9 @@ volumes:
   blog-post-assets:
     external: true
     name: kernel-notes-blog-post-assets
+  blog-covers:
+    external: true
+    name: kernel-notes-blog-covers
   blog-archive:
     external: true
     name: kernel-notes-blog-archive
