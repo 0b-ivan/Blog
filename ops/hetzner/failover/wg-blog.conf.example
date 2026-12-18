@@ -1,0 +1,11 @@
+# Hetzner-Seite (Hub). Kopieren nach /opt/blog-failover/wg-blog.conf, chmod 600.
+# Schlüssel erzeugen: wg genkey | tee hetzner.key | wg pubkey > hetzner.pub
+[Interface]
+Address = 10.88.10.1/24
+ListenPort = 51821
+PrivateKey = <privater Schlüssel Hetzner>
+
+[Peer]
+# Heim-Peer (K3s-Knoten zuhause)
+PublicKey = <öffentlicher Schlüssel Heim-Peer>
+AllowedIPs = 10.88.10.2/32
