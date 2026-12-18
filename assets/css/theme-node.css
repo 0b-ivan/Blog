@@ -11,15 +11,21 @@
 .theme-toggle {
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 0.4rem 0.7rem;
+  padding: 0.4rem 0.55rem;
   border: 1px solid currentColor;
   border-radius: 0;
   background: transparent;
   color: inherit;
-  font: 600 0.78rem/1 ui-monospace, Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 600 0.72rem/1 ui-monospace, Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   letter-spacing: 0.05em;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* Narrow headers (980px pages with Status link + search) overflowed with the
+   toggle; tighten the gaps a little instead of shrinking the target. */
+.site-header:has(.theme-toggle) {
+  gap: 1rem;
 }
 
 .theme-toggle:focus-visible {
@@ -27,9 +33,10 @@
   outline-offset: 3px;
 }
 
-/* Mobile header: logo and toggle on row one, full-width nav on row two,
-   so the toggle never eats the already narrow scrolling nav. */
-@media (max-width: 620px) {
+/* Up to small-laptop width: logo and toggle on row one, full-width nav on
+   row two, so the toggle never pushes the nav out of the header (it did
+   between 621 and 1100px) or eats the scrolling nav on phones. */
+@media (max-width: 1100px) {
   .site-header:has(.theme-toggle) {
     flex-wrap: wrap;
     row-gap: 0.35rem;
@@ -143,6 +150,11 @@ html[data-theme="node"] .glossary-tooltip,
 html[data-theme="node"] .reading-progress__toggle,
 html[data-theme="node"] dialog {
   background-color: #000 !important;
+}
+
+html[data-theme="node"] .skip-link {
+  background-color: #000 !important;
+  border: 2px solid #fff !important;
 }
 
 /* Lines instead of boxes */
