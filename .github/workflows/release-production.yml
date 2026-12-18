@@ -106,6 +106,60 @@ jobs:
           done < /tmp/release-files.txt
 
           printf '%s\n' "$release_version" > VERSION
+
+          # Promote the images staging built and verified instead of rebuilding
+          # them in production. cd-staging.yml pins one source SHA for all images.
+          staging_kustomization="$(git show origin/staging:infra/kubernetes/staging/kustomization.yaml)"
+          staging_pin() {
+            printf '%s\n' "$staging_kustomization" \
+              | awk -v name="  - name: ghcr.io/0b-ivan/$1" '$0 == name { getline; sub(/^    newTag: /, ""); print; exit }'
+          }
+          promoted_sha="$(staging_pin kernel-notes-blog)"
+          if ! printf '%s' "$promoted_sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "Staging has no verified blog image pin (found '$promoted_sha')." >&2
+            exit 1
+          fi
+          for image in kernel-notes-search kernel-notes-pdf kernel-notes-status; do
+            if [ "$(staging_pin "$image")" != "$promoted_sha" ]; then
+              echo "Staging images are not one coherent build ($image differs from $promoted_sha)." >&2
+              exit 1
+            fi
+          done
+          git cat-file -e "${promoted_sha}^{commit}"
+
+          # The verified images must have been built from the same software that
+          # this release ships, otherwise production would run something else.
+          if ! git diff --quiet "$promoted_sha" origin/staging -- \
+            Dockerfile Dockerfile.search Dockerfile.pdf Dockerfile.status Dockerfile.chaos \
+            package.json package-lock.json RELEASE_NAME .dockerignore \
+            assets config lib templates rag status-monitor chaos-monkey \
+            ':(glob)*.html' ':(glob)*.js' \
+            ':(exclude)assets/posts' ':(exclude)assets/covers' ':(exclude)assets/css/article-covers.css'; then
+            echo "Software changed after the verified staging build ${promoted_sha}. Wait for the Deploy Staging run of the latest staging commit and retry." >&2
+            git diff --stat "$promoted_sha" origin/staging -- Dockerfile Dockerfile.search Dockerfile.pdf Dockerfile.status assets config lib templates rag status-monitor ':(glob)*.html' ':(glob)*.js' >&2 || true
+            exit 1
+          fi
+
+          production_kustomization=infra/kubernetes/production/kustomization.yaml
+          PROMOTED_SHA="$promoted_sha" RELEASE_VERSION="$release_version" KUSTOMIZATION="$production_kustomization" python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path(os.environ["KUSTOMIZATION"])
+          text = path.read_text(encoding="utf-8")
+          sha = os.environ["PROMOTED_SHA"]
+          text = re.sub(r"(?m)^# promoted-release: .*\n", "", text)
+          for image in ("kernel-notes-blog", "kernel-notes-search", "kernel-notes-pdf", "kernel-notes-status"):
+              pattern = rf"(  - name: ghcr\.io/0b-ivan/{image}\n    newTag: )[A-Za-z0-9._-]+"
+              text, count = re.subn(pattern, rf"\g<1>{sha}", text)
+              if count != 1:
+                  raise SystemExit(f"Expected one pin for {image}, found {count}")
+          text = f"# promoted-release: v{os.environ['RELEASE_VERSION']} staging-sha {sha}\n" + text
+          path.write_text(text, encoding="utf-8")
+          PY
+          echo "promoted_sha=$promoted_sha" >> "$GITHUB_OUTPUT"
+
           git add -A
 
           forbidden="$(git diff --cached --name-only | grep -E '^(posts/|archive/|post-history/|snippets/|assets/posts/|assets/covers/|media/photos/|infra/kubernetes/staging/)' || true)"
@@ -136,15 +190,17 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ steps.release.outputs.branch }}
           VERSION: ${{ steps.release.outputs.version }}
+          PROMOTED_SHA: ${{ steps.release.outputs.promoted_sha }}
         shell: bash
         run: |
           set -euo pipefail
           file_count="$(wc -l < /tmp/release-files.txt | tr -d ' ')"
           files="$(sed 's/^/- /' /tmp/release-files.txt)"
 
-          body="$(printf '%s\n\n%s\n%s\n%s\n\n%s\n\n%s\n' \
+          body="$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s\n\n%s\n' \
             'This is a Software Release, not an Article Publication.' \
             "Version: v${VERSION}" \
+            "Promoted images (built and verified on staging): ${PROMOTED_SHA}" \
             "Software files: ${file_count}" \
             'Article/content files are deliberately excluded.' \
             'Included software delta:' \
