@@ -1,4 +1,5 @@
 const { resolveSnippets, installSnippetRenderer } = require('./lib/snippets');
+const { installHtmlResponder } = require('./lib/html-response');
 const express = require('express');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -18,8 +19,8 @@ const {
 const { countWords, calculateReadingTime } = require('./lib/reading-time');
 const { articleCoverStyle } = require('./lib/post-cover');
 const { installArticleImageSizing } = require('./lib/article-image-sizing');
+const { sendNotFound } = require('./lib/not-found');
 
-const port = process.env.PORT || 8080;
 const root = __dirname;
 // Nur diese Pfade aus dem Projektverzeichnis ausliefern, damit Quellcode,
 // Konfiguration und Markdown-Quellen nie versehentlich öffentlich werden.
@@ -31,7 +32,7 @@ function isPublicRootPath(requestPath) {
   return /^\/[a-z0-9-]+(?:\.html)?$/.test(requestPath);
 }
 const DEFAULT_SITE_URL = 'https://blog.obivan.org';
-const DEFAULT_POSTS_CACHE_TTL_MS = 1000;
+const DEFAULT_POSTS_CACHE_TTL_MS = 5000;
 const MAX_VISIBLE_TAGS = 10;
 const postsCache = new Map();
 
@@ -412,7 +413,8 @@ async function loadPosts(postsDir) {
       const date = recovered.data.date || recovered.data.created_at || inferredDate || '1970-01-01';
       const publishedAt = recovered.data.published_at || recovered.data.created_at || date;
       const updatedAt = recovered.data.updated_at || publishedAt || date;
-      const author = recovered.data.author || 'obivan';
+      const frontmatterAuthor = String(recovered.data.author || '').trim();
+      const author = frontmatterAuthor || 'obivan';
       const version = recovered.data.version || 1;
       const category = recovered.data.category || 'IT';
       const tags = normalizeTags(recovered.data.tags);
@@ -451,6 +453,7 @@ async function loadPosts(postsDir) {
         publishedAt,
         updatedAt,
         author,
+        frontmatterAuthor,
         version,
         category,
         tags,
@@ -482,13 +485,39 @@ async function loadPosts(postsDir) {
   return posts;
 }
 
+async function postsSignature(postsDir) {
+  let entries;
+  try {
+    entries = await fs.readdir(postsDir, { withFileTypes: true });
+  } catch (error) {
+    if (error && error.code === 'ENOENT') {
+      return 'missing';
+    }
+    throw error;
+  }
+
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort();
+  const stats = await Promise.all(files.map(async (name) => {
+    const stat = await fs.stat(path.join(postsDir, name));
+    return `${name}:${stat.size}:${stat.mtimeMs}`;
+  }));
+  return stats.join('|');
+}
+
+// Posts are parsed and rendered once and kept in memory. After the
+// revalidation interval (POSTS_CACHE_TTL_MS) only a cheap stat-based
+// signature of the directory is compared; markdown is re-rendered solely
+// when a file was added, removed or changed. This keeps live content syncs
+// (Hetzner volumes) working without re-parsing every post on every request.
 async function readPosts(explicitPostsDir) {
   const postsDir = path.resolve(getPostsDir(explicitPostsDir));
   const ttlMs = getPostsCacheTtlMs();
-  const now = Date.now();
   const cached = postsCache.get(postsDir);
 
-  if (ttlMs > 0 && cached?.posts && cached.expiresAt > now) {
+  if (ttlMs > 0 && cached?.posts && cached.revalidateAt > Date.now()) {
     return cached.posts;
   }
 
@@ -496,28 +525,29 @@ async function readPosts(explicitPostsDir) {
     return cached.loading;
   }
 
-  const loading = loadPosts(postsDir)
-    .then((posts) => {
-      if (ttlMs > 0) {
-        postsCache.set(postsDir, {
-          posts,
-          expiresAt: Date.now() + ttlMs,
-          loading: null
-        });
-      } else {
-        postsCache.delete(postsDir);
-      }
+  const loading = (async () => {
+    const signature = ttlMs > 0 ? await postsSignature(postsDir) : null;
+    if (ttlMs > 0 && cached?.posts && cached.signature === signature) {
+      postsCache.set(postsDir, { ...cached, revalidateAt: Date.now() + ttlMs, loading: null });
+      return cached.posts;
+    }
 
-      return posts;
-    })
-    .catch((error) => {
+    const posts = await loadPosts(postsDir);
+    if (ttlMs > 0) {
+      postsCache.set(postsDir, { posts, signature, revalidateAt: Date.now() + ttlMs, loading: null });
+    } else {
       postsCache.delete(postsDir);
-      throw error;
-    });
+    }
+    return posts;
+  })().catch((error) => {
+    postsCache.delete(postsDir);
+    throw error;
+  });
 
   postsCache.set(postsDir, {
     posts: cached?.posts || null,
-    expiresAt: 0,
+    signature: cached?.signature || null,
+    revalidateAt: 0,
     loading
   });
 
@@ -726,6 +756,19 @@ function getLegalInfo() {
   };
 }
 
+// Article frontmatter supplies the visible H1. Keep the Markdown H1 in the
+// source/RSS exports, but avoid rendering the same heading twice on the page.
+function removeDuplicateArticleHeading(html, title) {
+  const rendered = String(html || '');
+  const opening = rendered.match(/^\s*<h1(?:\s[^>]*)?>([\s\S]*?)<\/h1>\s*/i);
+  if (!opening) return rendered;
+
+  const compact = (value) => String(value).replace(/\s+/g, ' ').trim();
+  const headingText = compact(opening[1].replace(/<[^>]*>/g, ''));
+  const escapedTitle = compact(md.utils.escapeHtml(String(title || '')));
+  return headingText === escapedTitle ? rendered.slice(opening[0].length) : rendered;
+}
+
 function renderPostPage(post, relatedPosts = []) {
   const category = String(post.category || 'IT');
   const formattedDate = formatPostDate(post.date);
@@ -745,6 +788,7 @@ function renderPostPage(post, relatedPosts = []) {
       : '');
   const relatedPostsHtml = renderRelatedPosts(relatedPosts);
   const coverStyle = articleCoverStyle(post);
+  const articleBodyHtml = removeDuplicateArticleHeading(post.html, post.title);
 
   return `<!doctype html>
 <html lang="de">
@@ -754,14 +798,11 @@ function renderPostPage(post, relatedPosts = []) {
     <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
     <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=20260923-7" />
+    <link rel="stylesheet" href="/styles.css?v=20261218-2" />
     <link rel="stylesheet" href="/image-viewer.css?v=20260819-3" />
     <link rel="stylesheet" href="/assets/related-posts.css" />
     <link rel="stylesheet" href="/assets/css/glossary.css" />
-    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20260923-10" />
+    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-2" />
   </head>
   <body class="post-detail">
     <div class="bg-grid" aria-hidden="true"></div>
@@ -840,7 +881,7 @@ function renderPostPage(post, relatedPosts = []) {
 
             ${heroExcerpt ? `<p class="article-hero__excerpt">${md.utils.escapeHtml(heroExcerpt)}</p>` : ''}
           </header>
-          <div class="post-content terminal-content">${post.html}</div>
+          <div class="post-content terminal-content">${articleBodyHtml}</div>
         </section>
 
         <aside class="article-post-meta" aria-label="Artikelinformationen und Tags">
@@ -908,13 +949,13 @@ function renderPostPage(post, relatedPosts = []) {
       }
     </script>
     <script src="/script.js?v=20260922-1"></script>
-    <script src="/assets/article-hero-motion.js?v=20260923-3" defer></script>
+    <script src="/assets/article-hero-motion.js?v=20261218-1" defer></script>
     <script src="/assets/nav-scroll-cue.js" defer></script>
     <script src="/assets/glossary.js" defer></script>
     <script src="/assets/article-analytics.js?v=20260922-1" defer></script>
     <script src="/assets/pdf-download.js?v=20260926-1" defer></script>
     <script type="module">
-      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
 
       const mermaidBlocks = document.querySelectorAll('.mermaid');
       if (mermaidBlocks.length) {
@@ -930,8 +971,7 @@ function renderPostPage(post, relatedPosts = []) {
 </html>`;
 }
 
-function createApp(options = {}) {
-  const app = express();
+function registerRoutes(app, options = {}) {
   const postsDir = options.postsDir;
   const siteUrl = options.siteUrl;
   const ebookExporterLoader = options.ebookExporterLoader || (() => require('./lib/ebook-export'));
@@ -1043,8 +1083,14 @@ function createApp(options = {}) {
   const pdfWarmedAt = new Map();
   const PDF_WARM_INTERVAL_MS = 10 * 60 * 1000;
 
+  // Opt-in: every article view would otherwise queue a LaTeX render, and a
+  // crawler walking all posts saturates the serialized PDF service. The old
+  // layered server never reached this code (its /posts route shadowed it), so
+  // production behaviour stays "off" unless explicitly enabled.
+  const prewarmPdf = String(options.prewarmPdf ?? process.env.PDF_PREWARM ?? '').toLowerCase() === 'true';
+
   function warmPdfInBackground(slug) {
-    if (!pdfServiceUrl) return;
+    if (!prewarmPdf || !pdfServiceUrl) return;
     const now = Date.now();
     if (now - (pdfWarmedAt.get(slug) || 0) < PDF_WARM_INTERVAL_MS) return;
     pdfWarmedAt.set(slug, now);
@@ -1151,7 +1197,7 @@ function createApp(options = {}) {
   });
 
   app.get('/glossary', (_req, res) => {
-    res.type('html').send(renderGlossaryPage());
+    res.html(renderGlossaryPage());
   });
 
   app.get('/download/:file', async (req, res) => {
@@ -1198,13 +1244,17 @@ function createApp(options = {}) {
       const post = resolvePostBySlug(posts, req.params.slug);
 
       if (!post) {
-        res.status(404).send('Post not found');
+        sendNotFound(req, res);
         return;
       }
 
       warmPdfInBackground(post.slug);
       const relatedPosts = findRelatedPosts(posts, post, 3);
-      res.type('html').send(renderPostPage(post, relatedPosts));
+      let html = renderPostPage(post, relatedPosts);
+      if (options.decoratePostPage) {
+        html = await options.decoratePostPage(html, post);
+      }
+      res.html(html);
     } catch (error) {
       console.error(error);
       res.status(500).send('Could not render post');
@@ -1216,27 +1266,31 @@ function createApp(options = {}) {
   });
 
   // Express 5 requires a named wildcard; wrapping it in braces also matches '/'.
-  app.get('/{*splat}', (_req, res) => {
-    res.sendFile(path.join(root, 'index.html'));
+  // '/' itself is served by the static pages before this; anything reaching
+  // here is unknown and gets a real 404 instead of the start page with 200.
+  app.get('/{*splat}', (req, res) => {
+    if (req.path === '/') {
+      res.sendFile(path.join(root, 'index.html'));
+      return;
+    }
+    sendNotFound(req, res);
   });
 
   return app;
 }
 
-function startServer() {
-  const app = createApp();
-  return app.listen(port, () => {
-    console.log(`kernel-notes listening on :${port}`);
-  });
-}
-
-if (require.main === module) {
-  startServer();
+// Standalone app with the core routes only (used by tests). Production
+// composes the full site in app.js.
+function createApp(options = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  installHtmlResponder(app);
+  return registerRoutes(app, options);
 }
 
 module.exports = {
   createApp,
-  startServer,
+  registerRoutes,
   getPostsDir,
   getSiteUrl,
   coverSourceId,

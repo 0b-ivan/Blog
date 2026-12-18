@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const request = require('supertest');
-const { createApp, addNavigationCueAssets } = require('../privacy-server');
+const { addNavigationCueAssets } = require('../privacy-server');
+const { createApp } = require('../app');
 const { sanitizedKubernetesStatus } = require('../lib/kubernetes-status');
 
 describe('public Kubernetes status contract', () => {
@@ -12,7 +13,7 @@ describe('public Kubernetes status contract', () => {
     expect(res.text.match(/href="\/status">Status<\/a>/g)).toHaveLength(1);
     expect(res.text).toContain('/assets/nav-scroll-cue.js');
 
-    const sources = await request(createApp()).get('/sources.html');
+    const sources = await request(createApp()).get('/sources');
     expect(sources.status).toBe(200);
     expect(sources.text.match(/href="\/status">Status<\/a>/g)).toHaveLength(1);
   });

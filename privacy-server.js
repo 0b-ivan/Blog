@@ -3,12 +3,10 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { URL } = require('node:url');
 const { analyticsServiceTarget } = require('./lib/analytics-target');
-const enhanced = require('./enhanced-server');
 const legacy = require('./server');
 const { aggregateBlogStatistics } = require('./lib/blog-statistics');
 const { sanitizedKubernetesStatus } = require('./lib/kubernetes-status');
 
-const port = process.env.PORT || 8080;
 const root = __dirname;
 const nodeModules = path.join(root, 'node_modules');
 
@@ -45,7 +43,7 @@ const BLOCKED_PATHS = [
   /^\/scripts(?:\/|$)/,
   /^\/post-history(?:\/|$)/,
   /^\/package(?:-lock)?\.json$/,
-  /^\/server\.js$/,
+  /^\/(?:app|server)\.js$/,
   /^\/enhanced-server\.js$/,
   /^\/privacy-server\.js$/,
   /^\/analytics-server\.js$/,
@@ -82,7 +80,7 @@ function localizeBrowserDependencies(html) {
       '/vendor/medium-zoom/medium-zoom.min.js'
     )
     .replaceAll(
-      'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs',
+      'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs',
       '/vendor/mermaid/mermaid.esm.min.mjs'
     )
     .replaceAll(
@@ -237,9 +235,30 @@ function vendorStatic(relativePath) {
   });
 }
 
-async function sendHardenedHtml(res, fileName) {
+async function sendStaticPage(res, fileName) {
   const html = await fs.readFile(path.join(root, fileName), 'utf8');
-  res.type('html').send(hardenHtml(html));
+  res.html(html);
+}
+
+const STATIC_PAGES = [
+  [['/knowledge', '/knowledge/'], 'index.html', 'Could not load knowledge network'],
+  [['/', '/index.html'], 'index.html', 'Could not load page'],
+  [['/sources', '/sources.html'], 'sources.html', 'Could not load sources page'],
+  [['/about', '/about.html'], 'about.html', 'Could not load about page'],
+  [['/status', '/status.html'], 'status.html', 'Could not load status page'],
+  [['/analytics', '/analytics.html'], 'analytics.html', 'Could not load analytics page'],
+  [['/grep', '/grep.html'], 'grep.html', 'Could not load Kernel Grep'],
+  [['/impressum', '/impressum.html'], 'impressum.html', 'Could not load legal notice'],
+  [['/snippets', '/snippets/', '/snippets/index.html'], path.join('snippets', 'index.html'), 'Could not load snippets'],
+  [['/datenschutz', '/datenschutz.html'], 'datenschutz.html', 'Could not load privacy notice']
+];
+
+function securityHeaders(_req, res, next) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(name, value);
+  }
+  res.removeHeader('X-Powered-By');
+  next();
 }
 
 async function sendLocalizedScript(res, fileName) {
@@ -383,20 +402,9 @@ async function proxyKnowledgeGraph(limitValue, res) {
   }
 }
 
-function createApp() {
-  const app = express();
-  app.disable('x-powered-by');
-
-  app.use((_req, res, next) => {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
-      res.setHeader(name, value);
-    }
-    res.removeHeader('X-Powered-By');
-    next();
-  });
-
-  app.use(express.json({ limit: '4kb', type: 'application/json' }));
-
+// Vendor assets, API proxies and static pages. Security headers and the
+// HTML hardening transform are wired up by the composition root (app.js).
+function registerRoutes(app) {
   app.use('/vendor/markdown-it', vendorStatic('markdown-it/dist/browser'));
   app.use('/vendor/force-graph', vendorStatic('force-graph/dist'));
   app.use('/vendor/medium-zoom', vendorStatic('medium-zoom/dist'));
@@ -440,15 +448,6 @@ function createApp() {
     await proxyKnowledgeGraph(req.query.limit, res);
   });
 
-  app.get(['/knowledge', '/knowledge/'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'index.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load knowledge network');
-    }
-  });
-
   app.get('/script.js', async (_req, res) => {
     try {
       await sendLocalizedScript(res, 'script.js');
@@ -468,87 +467,16 @@ function createApp() {
     }
   });
 
-  app.get(['/', '/index.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'index.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load page');
-    }
-  });
-
-  app.get(['/sources', '/sources.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'sources.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load sources page');
-    }
-  });
-
-  app.get(['/about', '/about.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'about.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load about page');
-    }
-  });
-
-  app.get(['/status', '/status.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'status.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load status page');
-    }
-  });
-
-  app.get(['/analytics', '/analytics.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'analytics.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load analytics page');
-    }
-  });
-
-  app.get(['/grep', '/grep.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'grep.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load Kernel Grep');
-    }
-  });
-
-  app.get(['/impressum', '/impressum.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'impressum.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load legal notice');
-    }
-  });
-
-  app.get(['/snippets', '/snippets/', '/snippets/index.html'], async (_req, res) => {
-    try {
-      const html = await fs.readFile(path.join(root, 'snippets', 'index.html'), 'utf8');
-      res.type('html').send(hardenHtml(html));
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load snippets');
-    }
-  });
-
-  app.get(['/datenschutz', '/datenschutz.html'], async (_req, res) => {
-    try {
-      await sendHardenedHtml(res, 'datenschutz.html');
-    } catch (error) {
-      console.error(error);
-      res.status(500).type('text').send('Could not load privacy notice');
-    }
-  });
+  for (const [routes, fileName, errorMessage] of STATIC_PAGES) {
+    app.get(routes, async (_req, res) => {
+      try {
+        await sendStaticPage(res, fileName);
+      } catch (error) {
+        console.error(error);
+        res.status(500).type('text').send(errorMessage);
+      }
+    });
+  }
 
   app.use((req, res, next) => {
     if (BLOCKED_PATHS.some((pattern) => pattern.test(req.path))) {
@@ -558,29 +486,7 @@ function createApp() {
     next();
   });
 
-  app.use((_req, res, next) => {
-    const originalSend = res.send.bind(res);
-    res.send = (body) => {
-      if (typeof body === 'string' && /(?:<!doctype html|<html\b)/i.test(body)) {
-        return originalSend(hardenHtml(body));
-      }
-      return originalSend(body);
-    };
-    next();
-  });
-
-  app.use(enhanced.createApp());
   return app;
-}
-
-function startServer() {
-  return createApp().listen(port, () => {
-    console.log(`kernel-notes listening on :${port} with privacy hardening`);
-  });
-}
-
-if (require.main === module) {
-  startServer();
 }
 
 module.exports = {
@@ -607,6 +513,6 @@ module.exports = {
   sanitizedKubernetesStatus,
   proxyKubernetesStatus,
   proxyKnowledgeGraph,
-  createApp,
-  startServer
+  securityHeaders,
+  registerRoutes
 };

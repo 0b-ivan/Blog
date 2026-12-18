@@ -1,0 +1,28 @@
+name: Setup Hetzner SSH
+description: Legt Deploy-Key und gepinnte known_hosts für den Hetzner-Host an (StrictHostKeyChecking=yes bleibt Pflicht).
+
+inputs:
+  ssh-key:
+    description: Privater Deploy-Key (secrets.HETZNER_SSH_KEY)
+    required: true
+  known-hosts:
+    description: Gepinnte Host-Keys (secrets.HETZNER_KNOWN_HOSTS)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Configure SSH
+      shell: bash
+      env:
+        HETZNER_SSH_KEY: ${{ inputs.ssh-key }}
+        HETZNER_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        set -euo pipefail
+        test -n "$HETZNER_SSH_KEY" || { echo 'HETZNER_SSH_KEY is missing' >&2; exit 1; }
+        test -n "$HETZNER_KNOWN_HOSTS" || { echo 'HETZNER_KNOWN_HOSTS is missing' >&2; exit 1; }
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$HETZNER_SSH_KEY" > ~/.ssh/hetzner_deploy
+        chmod 600 ~/.ssh/hetzner_deploy
+        printf '%s\n' "$HETZNER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        chmod 600 ~/.ssh/known_hosts

@@ -8,9 +8,8 @@ describe('staging publication handoff', () => {
       'utf8'
     );
 
-    expect(workflow).toContain('Detect changed posts needing Pixabay cover resolution');
-    expect(workflow).toContain('COVER_BACKFILL_LIMIT: "20"');
-    expect(workflow).toContain('Resolve missing Pixabay covers');
+    expect(workflow).not.toContain('PIXABAY_API_KEY');
+    expect(workflow).not.toContain('covers:resolve');
     expect(workflow).toContain('id: source_pr');
     expect(workflow).toContain('pr_number=$pr_number');
     expect(workflow).toContain('Dispatch verified Article Publication candidate');
@@ -23,5 +22,19 @@ describe('staging publication handoff', () => {
     expect(workflow).not.toContain('Prepare frozen production release candidate');
     expect(workflow).not.toContain('Open production release PR');
     expect(workflow).not.toContain('release: v$RELEASE_VERSION');
+  });
+
+  it('resolves Pixabay covers before the merge instead of during the staging deploy', () => {
+    const covers = fs.readFileSync(
+      path.join(__dirname, '..', '.github', 'workflows', 'resolve-pr-covers.yml'),
+      'utf8'
+    );
+
+    expect(covers).toContain('pull_request:');
+    expect(covers).toContain('- staging');
+    expect(covers).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+    expect(covers).toContain('npm run covers:resolve');
+    expect(covers).toContain('gh workflow run ci.yml');
+    expect(covers).not.toContain('--force');
   });
 });
