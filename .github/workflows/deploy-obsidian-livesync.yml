@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
     env:
@@ -57,15 +57,10 @@ jobs:
           fi
 
       - name: Configure SSH
-        env:
-          HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
-          HETZNER_KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$HETZNER_SSH_KEY" > ~/.ssh/hetzner_deploy
-          chmod 600 ~/.ssh/hetzner_deploy
-          printf '%s\n' "$HETZNER_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+        uses: ./.github/actions/hetzner-ssh
+        with:
+          ssh-key: ${{ secrets.HETZNER_SSH_KEY }}
+          known-hosts: ${{ secrets.HETZNER_KNOWN_HOSTS }}
 
       - name: Prepare remote directory
         env:
@@ -191,16 +186,21 @@ jobs:
             exit 1
           fi
 
-          # The article publisher watches the host vault, so a missing/stopped
-          # headless LiveSync client silently breaks Obsidian -> GitHub publishing.
-          # Always reconcile the client instead of treating an absent container as optional.
+          # Reconcile even when the headless bridge is absent. Recover the image
+          # tag from an existing container before considering an upstream build.
           docker compose --env-file .env --profile headless config >/dev/null
-
-          if ! docker compose --env-file .env --profile headless up -d --force-recreate --no-build livesync-cli; then
-            echo "Headless LiveSync client could not be recreated from the existing image; rebuilding the pinned CLI image"
-            docker compose --env-file .env --profile headless build livesync-cli
-            docker compose --env-file .env --profile headless up -d --force-recreate livesync-cli
+          headless_image_id="$(docker inspect -f '{{.Image}}' kernel-notes-livesync-cli 2>/dev/null || true)"
+          if [ -n "$headless_image_id" ] && docker image inspect "$headless_image_id" >/dev/null 2>&1; then
+            docker tag "$headless_image_id" kernel-notes-obsidian-sync-livesync-cli:latest
           fi
+
+          # Build only if neither the recovered nor the cached Compose image exists.
+          # A runtime/configuration failure must not trigger a needless rebuild.
+          if ! docker image inspect kernel-notes-obsidian-sync-livesync-cli:latest >/dev/null 2>&1; then
+            echo "No reusable headless LiveSync image exists; building the pinned CLI image"
+            docker compose --env-file .env --profile headless build livesync-cli
+          fi
+          docker compose --env-file .env --profile headless up -d --force-recreate --no-build livesync-cli
 
           if [ "$(docker inspect -f '{{.State.Running}}' kernel-notes-livesync-cli 2>/dev/null || true)" != "true" ]; then
             echo "Headless LiveSync client is not running after reconciliation"
@@ -209,6 +209,14 @@ jobs:
             exit 1
           fi
 
+          asset_mount="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/vault/assets/posts"}}{{.Source}}{{end}}{{end}}' kernel-notes-livesync-cli)"
+          if [ -z "$asset_mount" ]; then
+            echo "Headless LiveSync client is running without /vault/assets/posts mount" >&2
+            docker inspect kernel-notes-livesync-cli >&2
+            exit 1
+          fi
+
+          echo "Article assets mounted into LiveSync vault from: $asset_mount"
           docker compose --env-file .env --profile headless ps livesync-cli
 
           if [ "$DEPLOY_CLOUDFLARED" = "true" ]; then

@@ -26,4 +26,25 @@ describe('production deploy hygiene', () => {
       workflow.indexOf("rollback_deployment 'Kernel Grep returned results for the noise query'")
     );
   });
+
+  it('deploys the images pinned for K3s instead of building its own', () => {
+    const workflow = fs.readFileSync(
+      path.join(root, '.github', 'workflows', 'cd.yml'),
+      'utf8'
+    );
+
+    expect(workflow).not.toContain('docker/build-push-action');
+    expect(workflow).not.toContain('-hetzner');
+    expect(workflow).toContain('origin/production-gitops:infra/kubernetes/production/kustomization.yaml');
+    expect(workflow).toContain("PUBLISH_STEP='Publish K3s production desired state'");
+  });
+
+  it('waits for a K3s step that actually exists', () => {
+    const k3s = fs.readFileSync(
+      path.join(root, '.github', 'workflows', 'cd-k8s-production.yml'),
+      'utf8'
+    );
+
+    expect(k3s).toContain('- name: Publish K3s production desired state');
+  });
 });

@@ -3,9 +3,9 @@
   "version": "2.0.0",
   "private": true,
   "description": "Self-hosted technical publishing and knowledge platform with semantic search, GraphRAG and GitOps deployment",
-  "main": "seo-server.js",
+  "main": "app.js",
   "scripts": {
-    "start": "node seo-server.js",
+    "start": "node app.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
@@ -13,6 +13,8 @@
     "deploy:check-image-tags": "node scripts/check-production-image-tags.js",
     "deploy:check-rollout-policy": "node scripts/check-production-rollout-policy.js",
     "post:new": "node scripts/new-post.js",
+    "assets:ascii": "node scripts/render-ascii-art.js",
+    "assets:ascii:check": "node scripts/render-ascii-art.js --check",
     "covers:resolve": "node scripts/resolve-pixabay-cover.js",
     "covers:missing": "node scripts/list-missing-cover-posts.js",
     "covers:review": "node scripts/render-cover-review.js",
@@ -55,7 +57,7 @@
     "markdown-it-container": "^4.0.0",
     "markdown-it-footnote": "^4.0.0",
     "medium-zoom": "1.1.0",
-    "mermaid": "11.17.0"
+    "mermaid": "13.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

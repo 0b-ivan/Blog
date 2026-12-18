@@ -1,0 +1,199 @@
+name: Resolve PR Covers
+
+# Löst fehlende oder geänderte Pixabay-Cover vor dem Merge nach staging auf und
+# committet sie in den PR-Branch. Vorher lief das im Staging-Deploy und hat den
+# Branch während des Deploys verändert.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - staging
+    paths:
+      - 'posts/*.md'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: resolve-pr-covers-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  RAG_MODEL_CACHE: ${{ github.workspace }}/.cache/kernel-grep-models
+
+jobs:
+  covers:
+    name: Pixabay covers
+    # Fork-PRs haben keine Secrets und keinen Schreibzugriff.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Detect posts needing Pixabay cover resolution
+        id: cover_candidates
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          : > /tmp/pixabay-cover-posts.txt
+
+          if [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
+            echo 'PR branch moved since this event; the newer push gets its own run.'
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          merge_base="$(git merge-base "$BASE_SHA" HEAD)"
+
+          git diff --name-only "$merge_base" HEAD -- 'posts/*.md' |
+            sort -u |
+            while IFS= read -r post; do
+              [ -f "$post" ] || continue
+
+              status="$(sed -n 's/^[[:space:]]*status:[[:space:]]*//p' "$post" | head -n 1 | tr -d "\r\"'" | xargs || true)"
+              case "${status,,}" in
+                draft|archived)
+                  echo "Skipping $post because status=$status"
+                  continue
+                  ;;
+              esac
+
+              cover_value="$(sed -n 's/^[[:space:]]*cover_image:[[:space:]]*//p' "$post" | head -n 1 | tr -d '\r' | xargs || true)"
+              case "$cover_value" in
+                ""|'""'|"''"|null|~)
+                  echo "$post" >> /tmp/pixabay-cover-posts.txt
+                  continue
+                  ;;
+              esac
+
+              previous_post="$(git show "${merge_base}:$post" 2>/dev/null || true)"
+              current_cover_brief="$(sed -n -E '/^[[:space:]]*(cover_query|cover_subject|cover_avoid|cover_intent):/p' "$post")"
+              previous_cover_brief="$(printf '%s\n' "$previous_post" | sed -n -E '/^[[:space:]]*(cover_query|cover_subject|cover_avoid|cover_intent):/p')"
+
+              if [ -n "$previous_post" ] && [ "$current_cover_brief" != "$previous_cover_brief" ]; then
+                echo "Cover brief changed for $post; refreshing Pixabay cover"
+                echo "$post" >> /tmp/pixabay-cover-posts.txt
+              else
+                echo "Keeping existing cover for $post"
+              fi
+            done
+
+          sort -u -o /tmp/pixabay-cover-posts.txt /tmp/pixabay-cover-posts.txt
+          count="$(wc -l < /tmp/pixabay-cover-posts.txt | tr -d ' ')"
+          if [ "$count" -gt 0 ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "Pixabay cover resolution required for $count post(s):"
+            cat /tmp/pixabay-cover-posts.txt
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo 'No changed post needs a generated or refreshed cover.'
+          fi
+
+      - name: Setup cover tooling
+        if: steps.cover_candidates.outputs.needed == 'true'
+        uses: ./.github/actions/setup-cover-tooling
+
+      - name: Resolve Pixabay covers
+        if: steps.cover_candidates.outputs.needed == 'true'
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PIXABAY_API_KEY" || {
+            echo 'PIXABAY_API_KEY is required when a published article needs a generated cover.' >&2
+            exit 1
+          }
+
+          mkdir -p /tmp/cover-reports
+
+          while IFS= read -r post; do
+            [ -n "$post" ] || continue
+            echo "Collecting cover candidates for $post"
+            slug="$(basename "$post" .md)"
+            npm run covers:resolve -- "$post" --preview --report "/tmp/cover-reports/${slug}.json"
+          done < /tmp/pixabay-cover-posts.txt
+
+          node scripts/rerank-cover-candidates-e5.js \
+            --reports-dir /tmp/cover-reports \
+            --posts-dir posts \
+            --cache-dir "$RAG_MODEL_CACHE"
+
+          node scripts/select-diverse-cover-candidates.js \
+            --reports-dir /tmp/cover-reports \
+            --output /tmp/cover-selection.json \
+            --selection-list /tmp/cover-selection.list
+
+          selected_count="$(wc -l < /tmp/cover-selection.list | tr -d ' ')"
+          requested_count="$(wc -l < /tmp/pixabay-cover-posts.txt | tr -d ' ')"
+          if [ "$selected_count" -ne "$requested_count" ]; then
+            echo "Refusing automatic cover fallback: selected ${selected_count}/${requested_count} posts after semantic guardrails." >&2
+            cat /tmp/cover-selection.json >&2
+            exit 1
+          fi
+
+          while IFS='|' read -r post image_id semantic_score; do
+            [ -n "$post" ] || continue
+            echo "Applying semantic cover $image_id for $post (score $semantic_score)"
+            npm run covers:resolve -- "$post" --select-id "$image_id" --score "$semantic_score"
+          done < /tmp/cover-selection.list
+
+          git diff --check
+          npm run posts:validate-meta
+          npx vitest run tests/cover-backfill.test.js tests/pixabay-cover.test.js tests/cover-diversity.test.js tests/cover-semantic-rerank.test.js tests/cover-review.test.js tests/ebook-export.test.js tests/server.test.js
+
+      - name: Commit covers to PR branch
+        if: steps.cover_candidates.outputs.needed == 'true'
+        id: commit
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          while IFS= read -r post; do
+            git add "$post"
+          done < /tmp/pixabay-cover-posts.txt
+          git add assets/covers assets/css/article-covers.css
+
+          if git diff --cached --quiet; then
+            echo 'Cover resolution produced no change.'
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "chore(covers): resolve Pixabay covers for PR #${{ github.event.pull_request.number }}"
+          # Kein Rebase und kein Force-Push: Ist der Branch inzwischen weiter,
+          # läuft dieser Workflow für den neuen Stand ohnehin erneut.
+          if ! git push origin "HEAD:refs/heads/${HEAD_REF}"; then
+            echo '::warning::PR branch advanced during cover resolution; the run for the newer push resolves covers again.'
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger required checks for the cover commit
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          # Pushes mit GITHUB_TOKEN lösen kein pull_request-Event aus. Ohne
+          # Dispatch fehlen die Required Checks auf dem neuen Head-Commit.
+          gh workflow run ci.yml --repo "$REPOSITORY" --ref "$HEAD_REF"
+          echo "Triggered PR Checks for ${HEAD_REF}."

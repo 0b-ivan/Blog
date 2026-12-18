@@ -3,8 +3,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const legacy = require('./server');
 const { escapeHtml } = require('./lib/escape-html');
+const { sendNotFound } = require('./lib/not-found');
 
-const port = process.env.PORT || 8080;
 const root = __dirname;
 const postsDir = process.env.POSTS_DIR || path.join(root, 'posts');
 const archiveDir = process.env.ARCHIVE_DIR || path.join(root, 'archive');
@@ -127,7 +127,7 @@ function addTagNavigationAssets(html) {
     output = output.replace('</head>', '    <link rel="stylesheet" href="/assets/css/tag-links.css" />\n  </head>');
   }
   if (!output.includes('/assets/tag-navigation.js')) {
-    output = output.replace('</body>', '    <script src="/assets/tag-navigation.js?v=20260921-2"></script>\n  </body>');
+    output = output.replace('</body>', '    <script src="/assets/tag-navigation.js?v=20261218-1"></script>\n  </body>');
   }
   return output;
 }
@@ -218,9 +218,6 @@ function pageShell(title, body) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(title)} | Kernel Notes</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/assets/css/typewriter.css" data-kernel-typewriter />
     <link rel="stylesheet" href="/assets/css/history.css" />
@@ -301,35 +298,26 @@ async function renderHistoryIndex(slug, manifest) {
   return pageShell('Versionsverlauf', `<section class="history-panel"><p class="eyebrow">Versionsverlauf</p><h1>${escapeHtml(manifest.title)}</h1><p>${manifest.status === 'archived' ? 'Dieser Artikel ist archiviert.' : 'Aktueller veröffentlichter Artikel.'} Änderungen an Markdown, referenzierten Snippets und Artikelbildern erzeugen automatisch neue Versionen.</p><ol class="history-list">${rows}</ol></section>`);
 }
 
-function createApp() {
-  const app = express();
+async function decoratePostPage(html, post) {
+  const manifest = await readManifest(post.slug);
+  return decoratePostHtml(html, post.slug, manifest);
+}
 
+// Archive, history and tag routes. Active posts are rendered by the core
+// route in server.js, which calls decoratePostPage for the version footer.
+function registerRoutes(app) {
   app.use('/history-assets', express.static(historyDir, { index: false, fallthrough: false }));
-
-  app.get('/', async (_req, res, next) => {
-    try {
-      const html = await fs.readFile(path.join(root, 'index.html'), 'utf8');
-      res.type('html').send(addTagNavigationAssets(html));
-    } catch (error) {
-      if (error && error.code === 'ENOENT') {
-        next();
-        return;
-      }
-      console.error(error);
-      res.status(500).send('Could not render home page');
-    }
-  });
 
   app.get('/tags/:tag', async (req, res) => {
     try {
       const posts = await legacy.readPosts(postsDir);
       const matchingPosts = filterPostsByTag(posts, req.params.tag);
       if (!matchingPosts.length) {
-        res.status(404).send('Tag not found');
+        sendNotFound(req, res);
         return;
       }
       const tag = canonicalTag(matchingPosts, req.params.tag);
-      res.type('html').send(renderTagIndex(tag, matchingPosts));
+      res.html(renderTagIndex(tag, matchingPosts));
     } catch (error) {
       console.error(error);
       res.status(500).send('Could not render tag');
@@ -338,7 +326,7 @@ function createApp() {
 
   app.get('/archive', async (_req, res) => {
     try {
-      res.type('html').send(await renderArchiveIndex());
+      res.html(await renderArchiveIndex());
     } catch (error) {
       console.error(error);
       res.status(500).send('Could not render archive');
@@ -350,15 +338,14 @@ function createApp() {
       const archivedPosts = await legacy.readPosts(archiveDir);
       const post = legacy.resolvePostBySlug(archivedPosts, req.params.slug);
       if (!post) {
-        res.status(404).send('Archived post not found');
+        sendNotFound(req, res);
         return;
       }
 
       const activePosts = await legacy.readPosts(postsDir);
       const related = legacy.findRelatedPosts(activePosts, post, 3);
-      const manifest = await readManifest(post.slug);
       const html = legacy.renderPostPage(post, related);
-      res.type('html').send(decoratePostHtml(html, post.slug, manifest));
+      res.html(await decoratePostPage(html, post));
     } catch (error) {
       console.error(error);
       res.status(500).send('Could not render archived post');
@@ -373,7 +360,7 @@ function createApp() {
         res.status(404).send('Post history not found');
         return;
       }
-      res.type('html').send(await renderHistoryIndex(slug, manifest));
+      res.html(await renderHistoryIndex(slug, manifest));
     } catch (error) {
       console.error(error);
       res.status(500).send('Could not render post history');
@@ -399,7 +386,7 @@ function createApp() {
       }
 
       const html = legacy.renderPostPage(post, []);
-      res.type('html').send(decoratePostHtml(html, slug, manifest, {
+      res.html(decoratePostHtml(html, slug, manifest, {
         historical: true,
         viewingVersion: version
       }));
@@ -409,42 +396,12 @@ function createApp() {
     }
   });
 
-  app.get('/posts/:slug', async (req, res, next) => {
-    try {
-      const posts = await legacy.readPosts(postsDir);
-      const post = legacy.resolvePostBySlug(posts, req.params.slug);
-      if (!post) {
-        next();
-        return;
-      }
-
-      const related = legacy.findRelatedPosts(posts, post, 3);
-      const manifest = await readManifest(post.slug);
-      const html = legacy.renderPostPage(post, related);
-      res.type('html').send(decoratePostHtml(html, post.slug, manifest));
-    } catch (error) {
-      console.error(error);
-      res.status(500).send('Could not render post');
-    }
-  });
-
-  app.use(legacy.createApp({ postsDir }));
   return app;
 }
 
-function startServer() {
-  return createApp().listen(port, () => {
-    console.log(`kernel-notes listening on :${port} with archive/history support`);
-  });
-}
-
-if (require.main === module) {
-  startServer();
-}
-
 module.exports = {
-  createApp,
-  startServer,
+  registerRoutes,
+  decoratePostPage,
   readManifest,
   resolveHistorySlug,
   tagUrl,

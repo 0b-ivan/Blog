@@ -1,18 +1,11 @@
-const express = require('express');
-const fs = require('node:fs/promises');
 const path = require('node:path');
-const matter = require('gray-matter');
 const legacy = require('./server');
 const enhanced = require('./enhanced-server');
-const privacy = require('./privacy-server');
 
-const port = process.env.PORT || 8080;
 const root = __dirname;
 const postsDir = process.env.POSTS_DIR || path.join(root, 'posts');
 const archiveDir = process.env.ARCHIVE_DIR || path.join(root, 'archive');
 const siteUrl = legacy.getSiteUrl();
-const SEO_CACHE_TTL_MS = 1000;
-const seoPostCache = new Map();
 
 const STATIC_DESCRIPTIONS = new Map([
   ['/', 'Praxisnotizen zu AWS, Linux, Self-Hosting, Security und Automation.'],
@@ -74,58 +67,25 @@ function normalizeDate(value) {
   return parsed.toISOString().slice(0, 10);
 }
 
-function excerptFromContent(content) {
-  return legacy.excerptFromBody(String(content || ''));
-}
-
-async function loadSeoPosts(directory, status) {
-  let entries;
-  try {
-    entries = await fs.readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    if (error && error.code === 'ENOENT') {
-      return [];
-    }
-    throw error;
-  }
-
-  const files = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.md'));
-  return Promise.all(files.map(async (file) => {
-    const raw = await fs.readFile(path.join(directory, file.name), 'utf8');
-    const parsed = matter(raw);
-    const recovered = legacy.recoverMetadata(raw, parsed);
-    const slug = legacy.slugify(file.name);
-    const inferredDate = legacy.inferDateFromSlug(slug);
-    const datePublished = recovered.data.published_at
-      || recovered.data.created_at
-      || recovered.data.date
-      || inferredDate;
-    const dateModified = recovered.data.updated_at || datePublished;
-
-    return {
-      slug,
-      status,
-      title: String(recovered.data.title || slug),
-      description: String(recovered.data.excerpt || excerptFromContent(recovered.content)),
-      author: String(recovered.data.author || process.env.SEO_DEFAULT_AUTHOR || 'Ivan Babayev'),
-      category: String(recovered.data.category || 'IT'),
-      tags: legacy.normalizeTags(recovered.data.tags),
-      datePublished: normalizeDate(datePublished),
-      dateModified: normalizeDate(dateModified)
-    };
-  }));
+// SEO metadata is derived from the shared, cached post model in server.js
+// instead of parsing the markdown a second time.
+function toSeoPost(post, status) {
+  return {
+    slug: post.slug,
+    status,
+    title: String(post.title || post.slug),
+    description: String(post.excerpt || ''),
+    author: String(post.frontmatterAuthor || process.env.SEO_DEFAULT_AUTHOR || 'Ivan Babayev'),
+    category: String(post.category || 'IT'),
+    tags: legacy.normalizeTags(post.tags),
+    datePublished: normalizeDate(post.publishedAt),
+    dateModified: normalizeDate(post.updatedAt || post.publishedAt)
+  };
 }
 
 async function readSeoPosts(directory, status) {
-  const key = `${path.resolve(directory)}:${status}`;
-  const now = Date.now();
-  const cached = seoPostCache.get(key);
-  if (cached && cached.expiresAt > now) {
-    return cached.posts;
-  }
-  const posts = await loadSeoPosts(directory, status);
-  seoPostCache.set(key, { posts, expiresAt: now + SEO_CACHE_TTL_MS });
-  return posts;
+  const posts = await legacy.readPosts(directory);
+  return posts.map((post) => toSeoPost(post, status));
 }
 
 function resolveSeoPost(posts, requestedSlug) {
@@ -297,10 +257,10 @@ function robotsTxt() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
 }
 
-function createApp() {
-  const app = express();
-  app.disable('x-powered-by');
-
+// robots.txt, sitemap, legacy *.html redirects and the per-request SEO
+// context. The <head> injection itself runs as an HTML transform
+// (seoHeadTransform) in the composition root.
+function registerRoutes(app) {
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send(robotsTxt());
   });
@@ -342,32 +302,18 @@ function createApp() {
       if (context.robots) {
         res.setHeader('X-Robots-Tag', context.robots);
       }
-
-      const originalSend = res.send.bind(res);
-      res.send = (body) => {
-        if (typeof body === 'string' && /(?:<!doctype html|<html\b)/i.test(body)) {
-          return originalSend(injectSeoHead(body, context));
-        }
-        return originalSend(body);
-      };
+      res.locals.seo = context;
       next();
     } catch (error) {
       next(error);
     }
   });
 
-  app.use(privacy.createApp());
   return app;
 }
 
-function startServer() {
-  return createApp().listen(port, () => {
-    console.log(`kernel-notes listening on :${port} with SEO, privacy and history support`);
-  });
-}
-
-if (require.main === module) {
-  startServer();
+function seoHeadTransform(html, _req, res) {
+  return injectSeoHead(html, res.locals.seo || {});
 }
 
 module.exports = {
@@ -381,6 +327,6 @@ module.exports = {
   injectSeoHead,
   generateSitemapXml,
   robotsTxt,
-  createApp,
-  startServer
+  registerRoutes,
+  seoHeadTransform
 };

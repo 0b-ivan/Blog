@@ -37,22 +37,17 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  packages: write
+  packages: read
+  actions: read
 
 concurrency:
   group: production-deploy
   cancel-in-progress: false
 
-env:
-  REGISTRY: ghcr.io
-  BLOG_IMAGE_NAME: kernel-notes-blog
-  SEARCH_IMAGE_NAME: kernel-notes-search
-  PDF_IMAGE_NAME: kernel-notes-pdf
-
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     environment: production
 
     steps:
@@ -136,79 +131,84 @@ jobs:
             assets/posts \
             post-history
 
-      - name: Set image names and deployment version
+      # Hetzner runs the exact images K3s production pins on production-gitops.
+      # Nothing is built here: build once, deploy everywhere. The K3s workflow
+      # publishes the pin before it touches the cluster, so this also works
+      # while the home cluster is offline.
+      - name: Wait for K3s production image pins
+        if: steps.deploy_mode.outputs.mode == 'full' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          PUBLISH_STEP='Publish K3s production desired state'
+
+          run_id=''
+          for attempt in $(seq 1 12); do
+            run_id="$(gh api "/repos/${REPOSITORY}/actions/workflows/cd-k8s-production.yml/runs?head_sha=${COMMIT_SHA}&event=push&per_page=1" --jq '.workflow_runs[0].id // empty')"
+            [ -n "$run_id" ] && break
+            sleep 10
+          done
+
+          if [ -z "$run_id" ]; then
+            echo 'No K3s production run for this commit (no image-relevant change). Using current pins.'
+            exit 0
+          fi
+
+          echo "Waiting for K3s production run ${run_id} to publish its image pins."
+          deadline=$(( $(date +%s) + 40 * 60 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            step="$(gh api "/repos/${REPOSITORY}/actions/runs/${run_id}/jobs" \
+              --jq "[.jobs[].steps[]? | select(.name == \"${PUBLISH_STEP}\")][0] | \"\\(.status)/\\(.conclusion)\"")"
+            run_state="$(gh api "/repos/${REPOSITORY}/actions/runs/${run_id}" --jq '"\(.status)/\(.conclusion)"')"
+            case "$step" in
+              completed/success|completed/skipped)
+                echo "K3s pins published (${step})."
+                exit 0
+                ;;
+              completed/*)
+                echo "::error::K3s run ${run_id} failed to publish image pins (${step}). Not deploying unpinned images."
+                exit 1
+                ;;
+            esac
+            case "$run_state" in
+              completed/*)
+                echo "::error::K3s run ${run_id} finished (${run_state}) without publishing image pins."
+                exit 1
+                ;;
+            esac
+            sleep 20
+          done
+          echo '::error::Timed out waiting for K3s production image pins.'
+          exit 1
+
+      - name: Resolve pinned production images
         if: steps.deploy_mode.outputs.mode == 'full'
         id: meta
         run: |
           set -euo pipefail
-          OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          BLOG_VERSION=$(tr -d '[:space:]' < VERSION)
-          if ! printf '%s' "$BLOG_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "Invalid VERSION: $BLOG_VERSION"
-            exit 1
-          fi
+          git fetch --no-tags --depth=1 origin production-gitops
+          git show origin/production-gitops:infra/kubernetes/production/kustomization.yaml > /tmp/production-kustomization.yaml
 
-          echo "owner_lower=${OWNER_LOWER}" >> "$GITHUB_OUTPUT"
-          echo "blog_version=${BLOG_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "blog_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.BLOG_IMAGE_NAME }}:${{ github.sha }}-hetzner" >> "$GITHUB_OUTPUT"
-          echo "search_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.SEARCH_IMAGE_NAME }}:${{ github.sha }}-hetzner" >> "$GITHUB_OUTPUT"
-          echo "pdf_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.PDF_IMAGE_NAME }}:${{ github.sha }}-hetzner" >> "$GITHUB_OUTPUT"
+          pinned_image() {
+            image="$1"
+            tag="$(awk -v name="  - name: ghcr.io/0b-ivan/${image}" '$0 == name { getline; sub(/^    newTag: /, ""); print; exit }' /tmp/production-kustomization.yaml)"
+            if ! printf '%s' "$tag" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "::error::No immutable production pin for ${image} (found '${tag}')." >&2
+              exit 1
+            fi
+            echo "ghcr.io/0b-ivan/${image}:${tag}"
+          }
 
-      - name: Setup Docker Buildx
-        if: steps.deploy_mode.outputs.mode == 'full'
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Login to GHCR
-        if: steps.deploy_mode.outputs.mode == 'full'
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push blog image
-        if: steps.deploy_mode.outputs.mode == 'full'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          build-args: |
-            BUILD_VERSION=${{ steps.meta.outputs.blog_version }}
-          tags: |
-            ${{ steps.meta.outputs.blog_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.BLOG_IMAGE_NAME }}:${{ steps.meta.outputs.blog_version }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.BLOG_IMAGE_NAME }}:latest
-          cache-from: type=gha,scope=deploy-blog
-          cache-to: type=gha,mode=max,scope=deploy-blog
-
-      - name: Build and push Kernel Grep image
-        if: steps.deploy_mode.outputs.mode == 'full'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile.search
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.search_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.SEARCH_IMAGE_NAME }}:${{ steps.meta.outputs.blog_version }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.SEARCH_IMAGE_NAME }}:latest
-          cache-from: type=gha,scope=deploy-search
-          cache-to: type=gha,mode=max,scope=deploy-search
-
-      - name: Build and push LaTeX PDF image
-        if: steps.deploy_mode.outputs.mode == 'full'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile.pdf
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.pdf_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.PDF_IMAGE_NAME }}:${{ steps.meta.outputs.blog_version }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.PDF_IMAGE_NAME }}:latest
-          cache-from: type=gha,scope=deploy-pdf
-          cache-to: type=gha,mode=max,scope=deploy-pdf
+          blog_image="$(pinned_image kernel-notes-blog)"
+          search_image="$(pinned_image kernel-notes-search)"
+          pdf_image="$(pinned_image kernel-notes-pdf)"
+          echo "blog_image=${blog_image}" >> "$GITHUB_OUTPUT"
+          echo "search_image=${search_image}" >> "$GITHUB_OUTPUT"
+          echo "pdf_image=${pdf_image}" >> "$GITHUB_OUTPUT"
+          printf 'Deploying pinned images:\n  %s\n  %s\n  %s\n' "$blog_image" "$search_image" "$pdf_image"
 
       - name: Validate Hetzner deployment secrets
         env:
@@ -223,15 +223,10 @@ jobs:
           test -n "$HETZNER_KNOWN_HOSTS" || { echo 'HETZNER_KNOWN_HOSTS is missing'; exit 1; }
 
       - name: Configure SSH
-        env:
-          HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
-          HETZNER_KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$HETZNER_SSH_KEY" > ~/.ssh/hetzner_deploy
-          chmod 600 ~/.ssh/hetzner_deploy
-          printf '%s\n' "$HETZNER_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+        uses: ./.github/actions/hetzner-ssh
+        with:
+          ssh-key: ${{ secrets.HETZNER_SSH_KEY }}
+          known-hosts: ${{ secrets.HETZNER_KNOWN_HOSTS }}
 
       - name: Upload content package
         if: steps.deploy_mode.outputs.content_changed == 'true'

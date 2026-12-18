@@ -1,0 +1,82 @@
+# Staging-Fallback auf Hetzner (docs/failover-hetzner.md).
+# Getrennt von Prod: eigenes Compose-Projekt, eigene Container, Port 1887.
+# Inhalte sind in den staging-Images enthalten, es gibt keine Content-Volumes.
+# cd-staging.yml setzt die Images auf den SHA-Tag des gerade gebauten Stands.
+name: blog-staging
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
+services:
+  search:
+    image: ${STAGING_SEARCH_IMAGE:-ghcr.io/0b-ivan/kernel-notes-search:staging}
+    container_name: kernel-notes-staging-search
+    volumes:
+      - search-data:/data
+      - search-models:/models
+    environment:
+      RAG_EMBEDDER_MODE: e5
+      RAG_MODEL: Xenova/multilingual-e5-small
+      RAG_DTYPE: q8
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  pdf:
+    image: ${STAGING_PDF_IMAGE:-ghcr.io/0b-ivan/kernel-notes-pdf:staging}
+    container_name: kernel-notes-staging-pdf
+    environment:
+      SITE_URL: https://staging-blog.obivan.org
+    mem_limit: 512m
+    logging: *logging
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8092/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+
+  blog:
+    image: ${STAGING_BLOG_IMAGE:-ghcr.io/0b-ivan/kernel-notes-blog:staging}
+    container_name: kernel-notes-staging-blog
+    command: ["staging-server.js"]
+    ports:
+      - "127.0.0.1:1887:8080"
+    environment:
+      ARCHIVE_DIR: /content/archive
+      POST_HISTORY_DIR: /content/post-history
+      SEARCH_SERVICE_URL: http://search:8090/search
+      PDF_SERVICE_URL: http://pdf:8092
+    depends_on:
+      search:
+        condition: service_started
+      pdf:
+        condition: service_started
+    mem_limit: 512m
+    logging: *logging
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  search-data:
+    name: kernel-notes-staging-search-data
+  search-models:
+    # dasselbe Modell wie Prod, spart den Download
+    external: true
+    name: kernel-notes-search-models
