@@ -161,6 +161,9 @@ html[data-theme="node"] .skip-link {
 html[data-theme="node"] .site-header {
   border: 0 !important;
   border-bottom: 1px solid #fff !important;
+  /* A flat bar, not the floating light-mode card: stick flush to the top,
+     or article text scrolls visibly through the gap above it. */
+  top: 0 !important;
 }
 
 html[data-theme="node"] .post-card,

@@ -21,6 +21,17 @@ describe('composed blog app', () => {
     expect(res.text).toContain('/vendor/mermaid/');
   });
 
+  it('versions vendor URLs so an upgrade is not hidden by the year-long cache', async () => {
+    const app = createApp();
+    const res = await request(app).get('/posts/2026-08-19-dependabot-im-einsatz');
+    const { version } = JSON.parse(fs.readFileSync(path.join(root, 'node_modules/mermaid/package.json'), 'utf8'));
+    const src = `/vendor/mermaid/mermaid.esm.min.mjs?v=${version}`;
+    expect(res.text).toContain(src);
+    const asset = await request(app).get(src);
+    expect(asset.status).toBe(200);
+    expect(asset.headers['cache-control']).toMatch(/immutable/);
+  });
+
   it('returns 404 for unknown articles', async () => {
     const res = await request(createApp()).get('/posts/does-not-exist');
     expect(res.status).toBe(404);
