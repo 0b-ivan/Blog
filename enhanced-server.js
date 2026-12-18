@@ -277,6 +277,28 @@ async function renderArchiveIndex() {
   return pageShell('Archiv', `<section class="history-panel"><p class="eyebrow">Archiv</p><h1>Archivierte Artikel</h1><p>Diese Beiträge sind nicht mehr in der normalen Artikelliste, bleiben aber dauerhaft lesbar.</p><h2 class="visually-hidden">Archivierte Artikel</h2><div class="archive-grid">${cards.join('')}</div></section>`);
 }
 
+function collectTags(posts) {
+  const counts = new Map();
+  for (const post of posts) {
+    for (const tag of legacy.normalizeTags(post.tags)) {
+      const key = tag.toLocaleLowerCase('de');
+      const entry = counts.get(key) || { tag, count: 0 };
+      entry.count += 1;
+      counts.set(key, entry);
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'de'));
+}
+
+function renderTagOverview(posts) {
+  const tags = collectTags(posts);
+  const items = tags.map(({ tag, count }) => `<li><a class="tag-chip" href="${tagUrl(tag)}">${escapeHtml(tag)} <span class="tag-overview__count">${count}</span></a></li>`).join('');
+  return pageShell(
+    'Themen',
+    `<section class="history-panel tag-overview"><p class="eyebrow">Themen</p><h1>Alle Tags</h1><p>${tags.length} Tags über ${posts.length} Artikel. Die Zahl zeigt, wie viele Artikel einen Tag tragen.</p><h2 class="visually-hidden">Tags</h2><ul class="tag-overview__list">${items}</ul></section>`
+  );
+}
+
 function renderTagIndex(tag, posts) {
   const cards = posts.map((post) => collectionCard(post, `/posts/${post.slug}`)).join('');
   return pageShell(
@@ -307,6 +329,16 @@ async function decoratePostPage(html, post) {
 // route in server.js, which calls decoratePostPage for the version footer.
 function registerRoutes(app) {
   app.use('/history-assets', express.static(historyDir, { index: false, fallthrough: false }));
+
+  app.get(['/tags', '/tags/'], async (_req, res) => {
+    try {
+      const posts = await legacy.readPosts(postsDir);
+      res.html(renderTagOverview(posts));
+    } catch (error) {
+      console.error(error);
+      res.status(500).send('Could not render tags');
+    }
+  });
 
   app.get('/tags/:tag', async (req, res) => {
     try {

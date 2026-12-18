@@ -125,6 +125,26 @@
   opacity: 0.55;
 }
 
+/* Layers are independent on/off switches, so they read as checkboxes:
+   [x] on, [ ] off. Not as the single selected tab of a group. */
+.knowledge-network__layers button[aria-pressed]::before {
+  content: "[x]\00a0";
+}
+
+.knowledge-network__layers button[aria-pressed="false"]::before {
+  content: "[\00a0]\00a0";
+}
+
+html[data-theme="node"] .knowledge-network__layers button[aria-pressed] {
+  background-color: #000 !important;
+  color: #fff !important;
+  opacity: 1;
+}
+
+html[data-theme="node"] .knowledge-network__layers button[aria-pressed="false"] {
+  border-style: dashed !important;
+}
+
 .knowledge-network__legend {
   display: flex;
   flex-wrap: wrap;
