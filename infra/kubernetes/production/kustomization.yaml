@@ -7,11 +7,11 @@ resources:
   - blog-failover-nodeport.yaml
 images:
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: 4aa363c53b434b19decd923dbd30ca73b3497912
+    newTag: 43530e5d12e1ba60b6ce5f7f24769c6d56316c2b
   - name: ghcr.io/0b-ivan/kernel-notes-search
     newTag: 50a1ffe310870db53bcc6497641e20d71c695475
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: 4aa363c53b434b19decd923dbd30ca73b3497912
+    newTag: 43530e5d12e1ba60b6ce5f7f24769c6d56316c2b
   - name: ghcr.io/0b-ivan/kernel-notes-status
     newTag: 7806d419b019ec0ff1721eea9a7fd3dede094fee
   - name: ghcr.io/0b-ivan/kernel-notes-content
