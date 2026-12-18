@@ -21,6 +21,7 @@ services:
     networks:
       - default
       - blog
+      - staging
     restart: unless-stopped
     logging:
       driver: local
@@ -53,3 +54,7 @@ networks:
     # Netz des Standby-Containers kernel-notes-blog (Compose-Projekt /opt/Blog)
     external: true
     name: ${BLOG_NETWORK:-blog_default}
+  staging:
+    # Netz des Staging-Fallbacks (ops/hetzner/staging, Compose-Projekt blog-staging)
+    external: true
+    name: ${STAGING_NETWORK:-blog-staging_default}

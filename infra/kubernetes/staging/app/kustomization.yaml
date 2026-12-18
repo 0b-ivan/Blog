@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: blog-staging
 resources:
   - ../../base
+  - blog-failover-nodeport.yaml
 replicas:
   - name: blog
     count: 1

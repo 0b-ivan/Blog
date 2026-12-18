@@ -10,7 +10,11 @@ flowchart LR
   CFD -->|127.0.0.1:1889| HA[HAProxy]
   HA -->|primär, WireGuard 10.88.10.2:30888| K3S[K3s zuhause]
   HA -.->|backup| LOCAL[kernel-notes-blog auf Hetzner]
+  HA -->|staging-blog, primär, NodePort 30887| K3S
+  HA -.->|staging-blog, backup| SLOCAL[kernel-notes-staging-blog auf Hetzner]
 ```
+
+`staging-blog.obivan.org` läuft über denselben Eingang. HAProxy unterscheidet am `Host`-Header, die Staging-Instanz auf Hetzner ist vollständig von Prod getrennt (eigenes Compose-Projekt, eigene Container, Port 1887).
 
 ## Bausteine
 
@@ -22,8 +26,26 @@ flowchart LR
 | `ops/hetzner/failover/wg-blog.conf.example` | Hetzner | Vorlage Hub (`10.88.10.1/24`, UDP 51821) |
 | `ops/hetzner/failover/wg-blog-home.conf.example` | zuhause | Vorlage Heim-Peer (`10.88.10.2`, `PersistentKeepalive = 25`) |
 | `infra/kubernetes/production/blog-failover-nodeport.yaml` | K3s | Service `blog-failover`, NodePort 30888 auf die Blog-Pods |
+| `infra/kubernetes/staging/app/blog-failover-nodeport.yaml` | K3s | Service `blog-failover` in `blog-staging`, NodePort 30887 |
+| `ops/hetzner/staging/docker-compose.yml` | Hetzner | Staging-Fallback `blog-staging`: blog (`staging-server.js`), search, pdf |
 
 HAProxy teilt sich den Netzwerk-Namespace mit dem WireGuard-Container (`network_mode: service:wg`). Dadurch braucht weder der Host noch HAProxy ein eigenes WireGuard-Interface, und der bestehende Tunnel `guc-tunnel` (UDP 51820) bleibt unberührt. Der `wg`-Container hängt zusätzlich im Netz `blog_default`, so erreicht HAProxy den Standby unter `kernel-notes-blog:8080`.
+
+## Staging-Fallback
+
+Der Veröffentlichungs-Workflow prüft `https://staging-blog.obivan.org` (`/healthz`, `/build-info.json`). Damit er auch bei Ausfall des Heimnetzes durchläuft, gibt es auf Hetzner eine eigene Staging-Instanz aus dem `staging`-Branch.
+
+- Compose-Projekt `blog-staging` unter `/opt/Blog/staging`, Container `kernel-notes-staging-{blog,search,pdf}`, Blog auf `127.0.0.1:1887`.
+- Die staging-Images enthalten die Inhalte, es gibt keine Content-Volumes. Nur das Embedding-Modell teilt sich die Instanz mit Prod (`kernel-notes-search-models`).
+- `cd-staging.yml` aktualisiert die Instanz bei jedem Push auf `staging`, der Images baut, mit denselben SHA-Images wie K3s, und zwar vor der Prüfung „Wait for published staging build“. Die Version auf Hetzner ist damit dieselbe wie auf K3s.
+- Der Job läuft im Environment `hetzner-staging`, weil `production` nur `main` deployen darf. Dort braucht es die Secrets `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_SSH_KEY`, `HETZNER_KNOWN_HOSTS` und optional `HETZNER_PORT` (Werte wie in `production`, siehe `ops/hetzner/README.md`). Fehlen sie, überspringt der Schritt mit einer Warnung.
+
+Manuell aktualisieren:
+
+```bash
+cd /opt/Blog/staging
+docker compose pull && docker compose up -d
+```
 
 ## Verhalten
 
@@ -61,16 +83,17 @@ cloudflared setzt `CF-Connecting-IP` mit der echten Besucher-IP. HAProxy überni
    curl -sI http://127.0.0.1:1889/healthz        # X-Kernel-Notes-Origin zeigt den Origin
    ```
 
-5. Im Cloudflare-Tunnel `Hetzner` den Public Hostname `blog.obivan.org` auf `http://localhost:1889` stellen (bisher `http://localhost:1888`). Der DNS-Eintrag `blog.obivan.org` zeigt bereits seit dem Ausfall am 18.12.2026 auf diesen Tunnel.
+5. Im Cloudflare-Tunnel `Hetzner` die Public Hostnames `blog.obivan.org` (bisher `http://localhost:1888`) und `staging-blog.obivan.org` (bisher `http://localhost:1887`) auf `http://localhost:1889` stellen. Beide DNS-Einträge zeigen seit dem Ausfall am 18.12.2026 auf diesen Tunnel.
+
+Der Staging-Fallback muss vor HAProxy laufen, weil HAProxy dessen Netz `blog-staging_default` einbindet.
 
 ## Rückweg
 
-- HAProxy stört: Tunnel-Ingress von `blog.obivan.org` zurück auf `http://localhost:1888` (nur Standby).
-- Zurück zum alten Zustand ohne Hetzner: CNAME `blog.obivan.org` wieder auf `d9d449c8-fc29-4b09-b05c-4b85b9ed3ec3.cfargotunnel.com` (Tunnel `k3s-blog-01`).
-- `staging-blog.obivan.org` bleibt in jedem Fall auf `k3s-blog-01`.
+- HAProxy stört: Tunnel-Ingress von `blog.obivan.org` zurück auf `http://localhost:1888` und von `staging-blog.obivan.org` auf `http://localhost:1887` (nur Hetzner-Instanzen).
+- Zurück zum alten Zustand ohne Hetzner: CNAME `blog.obivan.org` und `staging-blog.obivan.org` wieder auf `d9d449c8-fc29-4b09-b05c-4b85b9ed3ec3.cfargotunnel.com` (Tunnel `k3s-blog-01`). Der Tunnel läuft als `cloudflared` im Staging-Cluster weiter und darf nicht abgebaut werden, solange dieser Rückweg gewollt ist.
 
 ## Grenzen
 
-- Der Standby wird aus `main` gebaut. Inhalte, die nur in K3s veröffentlicht wurden, fehlen dort bis zum nächsten Hetzner-Deploy.
+- Der Prod-Standby wird aus `main` gebaut. Inhalte, die nur in K3s veröffentlicht wurden, fehlen dort bis zum nächsten Hetzner-Deploy.
 - Hetzner ist jetzt ein Single Point of Failure für den Eingang. Fällt Hetzner aus, hilft nur das Umstellen des CNAME auf `k3s-blog-01`.
-- NodePort 30888 ist auf allen Knoten-Interfaces offen. Zuhause sollte er nur aus `wg-blog` und dem LAN erreichbar sein (siehe Heim-Peer-Anleitung).
+- NodePort 30888 und 30887 sind auf allen Knoten-Interfaces offen. Zuhause sollten sie nur aus `wg-blog` und dem LAN erreichbar sein (siehe Heim-Peer-Anleitung).

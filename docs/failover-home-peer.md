@@ -1,6 +1,6 @@
 # Heim-Peer für den Hetzner-Failover
 
-Der Heim-Peer ist ein K3s-Knoten zuhause. Er baut die WireGuard-Verbindung zum Hub auf Hetzner auf, damit HAProxy dort den Blog über `10.88.10.2:30888` erreicht. Gesamtbild: [failover-hetzner.md](failover-hetzner.md).
+Der Heim-Peer ist ein K3s-Knoten zuhause. Er baut die WireGuard-Verbindung zum Hub auf Hetzner auf, damit HAProxy dort den Blog über `10.88.10.2:30888` und Staging über `10.88.10.2:30887` erreicht. Gesamtbild: [failover-hetzner.md](failover-hetzner.md).
 
 Der Heim-Peer verbindet sich nach außen, eine Portfreigabe im Heimrouter ist nicht nötig. `PersistentKeepalive = 25` hält die NAT-Zuordnung des Routers offen, sonst könnte Hetzner nach einer Pause keine Pakete mehr zustellen.
 
@@ -43,26 +43,29 @@ ping -c3 10.88.10.1
 
 ## 4. NodePort freigeben, aber nur intern
 
-Der Service `blog-failover` (NodePort 30888) kommt mit dem Production-Manifest. Prüfen:
+Die Services `blog-failover` kommen mit den Manifesten: NodePort 30888 in `blog-production`, 30887 in `blog-staging`. Prüfen:
 
 ```bash
 kubectl -n blog-production get svc blog-failover
+kubectl -n blog-staging get svc blog-failover
 curl -s http://10.88.10.2:30888/healthz
+curl -s http://10.88.10.2:30887/healthz
 ```
 
-Wenn der Knoten eine Host-Firewall hat, 30888/tcp nur aus `wg-blog` und dem LAN zulassen, zum Beispiel mit nftables:
+Wenn der Knoten eine Host-Firewall hat, 30887–30888/tcp nur aus `wg-blog` und dem LAN zulassen, zum Beispiel mit nftables:
 
 ```bash
-sudo nft add rule inet filter input iifname "wg-blog" tcp dport 30888 accept
+sudo nft add rule inet filter input iifname "wg-blog" tcp dport 30887-30888 accept
 ```
 
 ## 5. Gegenprobe auf Hetzner
 
 ```bash
 docker exec blog-failover-wg wg show
-curl -sI http://127.0.0.1:1889/ | grep -i x-kernel-notes-origin   # erwartet: k3s
+curl -sI http://127.0.0.1:1889/ | grep -i x-kernel-notes-origin                                # erwartet: k3s
+curl -sI -H 'Host: staging-blog.obivan.org' http://127.0.0.1:1889/ | grep -i x-kernel-notes-origin   # erwartet: k3s
 ```
 
 ## Mehrere Knoten
 
-Zunächst reicht ein Knoten als Heim-Peer, denn NodePort verteilt auf alle Blog-Pods im Cluster. Für Ausfallsicherheit innerhalb des Heimnetzes kann ein zweiter Knoten als `10.88.10.3` dazukommen. Dafür auf Hetzner einen weiteren `[Peer]` und in `haproxy.cfg` eine zweite Zeile `server k3s-2 10.88.10.3:30888 check` ergänzen.
+Zunächst reicht ein Knoten als Heim-Peer, denn NodePort verteilt auf alle Blog-Pods im Cluster. Für Ausfallsicherheit innerhalb des Heimnetzes kann ein zweiter Knoten als `10.88.10.3` dazukommen. Dafür auf Hetzner einen weiteren `[Peer]` und in `haproxy.cfg` je Backend eine zweite Zeile `server k3s-2 10.88.10.3:<NodePort> check` ergänzen.
