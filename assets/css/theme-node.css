@@ -488,3 +488,19 @@ html[data-theme="node"] .terminal-content img[src$=".svg"] {
   padding: 0.5rem;
   background-color: #000 !important;
 }
+
+/* Pseudo-element text and fills that the universal rule does not reach. */
+html[data-theme="node"] body *::before,
+html[data-theme="node"] body *::after {
+  color: #fff !important;
+}
+
+html[data-theme="node"] .reading-progress__bubble-fill::before {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .article-metric[data-tooltip]::after {
+  background-color: #000 !important;
+  color: #fff !important;
+  border: 1px solid #fff !important;
+}
