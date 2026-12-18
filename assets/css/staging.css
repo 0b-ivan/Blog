@@ -81,3 +81,14 @@ html[data-environment="staging"]::before {
     font-size: 11px;
   }
 }
+
+/* Keep the corner ribbon off the theme toggle at the right end of the header. */
+html[data-environment="staging"] .site-header {
+  padding-right: 96px !important;
+}
+
+@media (max-width: 640px) {
+  html[data-environment="staging"] .site-header {
+    padding-right: 72px !important;
+  }
+}

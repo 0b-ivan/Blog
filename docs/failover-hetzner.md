@@ -50,8 +50,10 @@ docker compose pull && docker compose up -d
 
 ## Verhalten
 
-- Healthcheck: `GET /healthz` mit `Host: blog.obivan.org`, alle 5 s, nach 3 Fehlschlägen down, nach 2 Erfolgen wieder up.
-- Fällt der Heim-Peer weg (kein Handshake, Timeout), schaltet HAProxy nach etwa 15 s auf `hetzner` um. Kommt K3s zurück, geht der Verkehr nach etwa 10 s wieder nach Hause.
+- Healthcheck: `GET /healthz` mit `Host: blog.obivan.org`, alle 2 s (nach dem ersten Fehler jede Sekunde), nach 2 Fehlschlägen down, nach 2 Erfolgen wieder up. Connect- und Check-Timeout je 2 s.
+- Echter Traffic wird mitgezählt (`observe layer4`, `error-limit 1`, `on-error mark-down`): Ein einziger fehlgeschlagener Verbindungsaufbau zu K3s markiert den Server sofort als down. Der Request wird einmal wiederholt (`retries 1`, `retry-on conn-failure empty-response`), und `option redispatch 1` schickt diesen Versuch an `hetzner`.
+- Fällt der Heim-Peer weg, schaltet HAProxy daher nach 2 bis 4 s auf `hetzner` um, bei laufendem Traffic schon nach dem ersten Connect-Timeout (2 s). Kommt K3s zurück, geht der Verkehr nach etwa 4 s wieder nach Hause.
+- Preis dafür: Ein einzelner verlorener Verbindungsaufbau schickt den Traffic für einige Sekunden nach Hetzner. Bei einem wackligen Heimnetz ist das gewollt.
 - Die Antwort trägt `X-Kernel-Notes-Origin: k3s` oder `hetzner`.
 - Statistik: `curl http://127.0.0.1:8404/` auf dem Hetzner-Host.
 
@@ -62,26 +64,30 @@ cloudflared setzt `CF-Connecting-IP` mit der echten Besucher-IP. HAProxy überni
 ## Einrichtung auf Hetzner
 
 1. Heim-Peer nach [failover-home-peer.md](failover-home-peer.md) vorbereiten, dessen öffentlichen Schlüssel notieren.
-2. Schlüssel für den Hub erzeugen und Konfiguration ablegen (außerhalb von Git):
+2. UDP 51821 in der Hetzner-Cloud-Firewall freigeben (Docker-Ports umgehen `ufw`, die Cloud-Firewall nicht).
+3. Installieren, als root, mit einem festen Commit (z. B. dem letzten Release-Merge auf `main`):
 
    ```bash
-   sudo install -d -m 700 /opt/blog-failover
-   cd /opt/blog-failover
-   umask 077
-   wg genkey | tee hetzner.key | wg pubkey > hetzner.pub
-   cp <repo>/ops/hetzner/failover/wg-blog.conf.example wg-blog.conf
-   # PrivateKey = Inhalt von hetzner.key, PublicKey = Schlüssel des Heim-Peers
+   SHA=<commit-sha>
+   curl -fsSLO "https://raw.githubusercontent.com/0b-ivan/Blog/${SHA}/ops/hetzner/failover/install.sh"
+   less install.sh                       # vor sudo lesen
+   sudo sh install.sh "$SHA" <public-key-heim-peer>
    ```
 
-   Ohne `wireguard-tools` auf dem Host geht `docker run --rm alpine sh -c 'apk add -q wireguard-tools && wg genkey'`.
-3. UDP 51821 in der Hetzner-Cloud-Firewall freigeben (Docker-Ports umgehen `ufw`, die Cloud-Firewall nicht).
-4. Starten und prüfen:
+   `install.sh` ist idempotent und legt an:
+   - System-User `blog-failover` ohne Login-Shell, nur in der Gruppe `docker` (faktisch root, aber getrennt von Personen-Accounts)
+   - `/opt/blog-failover/hetzner.key`, `hetzner.pub`, `wg-blog.conf` (root, 600; `hetzner.pub` 644)
+   - `/opt/blog-failover/releases/<sha>/` mit nur `ops/hetzner/failover` aus diesem Commit, `current` als Symlink. Diese Dateien sind für alle lesbar, weil HAProxy im Container als eigener User `haproxy.cfg` lesen muss
+   - systemd-Unit `blog-failover.service`, die Compose als `blog-failover` startet
+
+   Update auf einen neuen Stand: dasselbe mit neuem SHA. Der Heim-Peer-Key ist nur beim ersten Mal nötig.
+4. Prüfen:
 
    ```bash
-   cd <repo>/ops/hetzner/failover
-   docker compose up -d --build
+   systemctl status blog-failover
    docker exec blog-failover-wg wg show          # latest handshake muss frisch sein
    curl -sI http://127.0.0.1:1889/healthz        # X-Kernel-Notes-Origin zeigt den Origin
+   curl -s 'http://127.0.0.1:8404/;csv' | cut -d, -f1,2,18
    ```
 
 5. Im Cloudflare-Tunnel `Hetzner` die Public Hostnames `blog.obivan.org` (bisher `http://localhost:1888`) und `staging-blog.obivan.org` (bisher `http://localhost:1887`) auf `http://localhost:1889` stellen. Beide DNS-Einträge zeigen seit dem Ausfall am 18.12.2026 auf diesen Tunnel.
