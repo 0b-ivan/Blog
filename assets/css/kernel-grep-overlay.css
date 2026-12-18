@@ -16,7 +16,6 @@
 .kernel-grep-nav-trigger:focus-visible {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: color-mix(in srgb, var(--accent) 82%, #000);
-  outline: none;
 }
 
 .kernel-grep-nav-trigger:focus-visible {
@@ -135,7 +134,6 @@ body.kernel-grep-overlay-open {
 .kernel-grep-console__close:focus-visible {
   border-color: rgba(139, 176, 167, 0.35);
   color: #e4ece9;
-  outline: none;
 }
 
 .kernel-grep-console__form {
@@ -243,7 +241,6 @@ body.kernel-grep-overlay-open {
   padding-inline: 0.65rem;
   border-radius: 6px;
   background: rgba(114, 210, 164, 0.055);
-  outline: none;
 }
 
 .kernel-grep-console__result-path {
@@ -297,10 +294,18 @@ body.kernel-grep-overlay-open {
 }
 
 @media (max-width: 760px) {
-  .kernel-grep-nav-trigger {
-    width: 30px;
-    height: 30px;
-    flex-basis: 30px;
+  /* The nav scrolls horizontally on phones and the trigger used to sit far
+     outside the visible part (x=645 on a 390px screen). Show it first and pin
+     it to the start of the scroller so search is always one tap away. */
+  .main-nav > .kernel-grep-nav-trigger {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    order: -1;
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    background: var(--card, #fbfaf7);
   }
 
   .kernel-grep-overlay {

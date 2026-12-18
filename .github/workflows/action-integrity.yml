@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   pinned-actions:
     name: Pinned actions
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
 
     steps:
@@ -35,7 +36,11 @@ jobs:
           uses = re.compile(r'^\s*uses:\s*([^\s#]+)')
           violations = []
 
-          for path in sorted(Path('.github/workflows').glob('*.y*ml')):
+          files = sorted(Path('.github/workflows').glob('*.y*ml'))
+          # Composite Actions ziehen ebenfalls fremden Code und müssen genauso gepinnt sein.
+          files += sorted(Path('.github/actions').glob('**/action.y*ml'))
+
+          for path in files:
               for line_number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), start=1):
                   match = uses.match(line)
                   if not match:
