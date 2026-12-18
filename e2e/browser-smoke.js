@@ -773,7 +773,14 @@ async function main() {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await Promise.all([
       page.waitForURL((url) => url.pathname === '/snippets/' || url.pathname === '/snippets'),
-      page.locator('a[href="/snippets/"]').first().click()
+      (async () => {
+        const groupToggle = page.locator('.nav-group__toggle').first();
+        if (await groupToggle.isVisible()) {
+          await groupToggle.click();
+          assert.equal(await groupToggle.getAttribute('aria-expanded'), 'true', 'Wissen menu should expand on click');
+        }
+        await page.locator('a[href="/snippets/"]:visible').first().click();
+      })()
     ]);
     await page.locator('.snippet-library h1').waitFor({ state: 'visible' });
     await waitForSnippetLibrary(page);
