@@ -27,6 +27,16 @@ describe('NODE dark mode', () => {
     }
   });
 
+  it('renders the toggle on the server so the header does not shift (CLS)', async () => {
+    for (const url of ['/', '/about', '/glossary', '/posts/2026-08-19-dependabot-im-einsatz']) {
+      const res = await request(createApp()).get(url);
+      expect(res.text.match(/data-theme-toggle/g), url).toHaveLength(1);
+      const header = res.text.slice(res.text.indexOf('class="site-header'));
+      expect(header.indexOf('data-theme-toggle'), url).toBeLessThan(header.indexOf('</header>'));
+      expect(res.text, url).toContain('rel="preload" href="/assets/fonts/');
+    }
+  });
+
   it('is idempotent and leaves fragments alone', () => {
     const page = '<!doctype html><html><head><title>x</title></head><body></body></html>';
     const once = injectTheme(page);
