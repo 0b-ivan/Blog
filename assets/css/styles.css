@@ -1348,3 +1348,18 @@ html.js .reveal:not(.in) {
 :where(img[width][height]) {
   height: auto;
 }
+
+/* Readable measure: running text stops at ~70 characters per line; code,
+   tables, diagrams and images keep the full terminal width. */
+.terminal-content > p,
+.terminal-content > ul,
+.terminal-content > ol,
+.terminal-content > blockquote,
+.terminal-content > h2,
+.terminal-content > h3,
+.terminal-content > h4,
+.terminal-content > .admonition,
+.legal-card p,
+.legal-card li {
+  max-width: 70ch;
+}
