@@ -13,15 +13,15 @@ images:
   - name: cloudflare/cloudflared
     newTag: 2026.9.1
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: ac81536b36884b7e1076759434f4fd6d1f15d13c
+    newTag: 0a2326f38b33d699f5bb238e224efe13d5a40ea0
   - name: ghcr.io/0b-ivan/kernel-notes-search
-    newTag: ac81536b36884b7e1076759434f4fd6d1f15d13c
+    newTag: 0a2326f38b33d699f5bb238e224efe13d5a40ea0
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: ac81536b36884b7e1076759434f4fd6d1f15d13c
+    newTag: 0a2326f38b33d699f5bb238e224efe13d5a40ea0
   - name: ghcr.io/0b-ivan/kernel-notes-status
-    newTag: ac81536b36884b7e1076759434f4fd6d1f15d13c
+    newTag: 0a2326f38b33d699f5bb238e224efe13d5a40ea0
   - name: ghcr.io/0b-ivan/kernel-notes-chaos
-    newTag: ac81536b36884b7e1076759434f4fd6d1f15d13c
+    newTag: 0a2326f38b33d699f5bb238e224efe13d5a40ea0
 patches:
   - target:
       group: apps
