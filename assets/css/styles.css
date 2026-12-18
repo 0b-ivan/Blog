@@ -1383,7 +1383,7 @@ html.js .reveal:not(.in) {
 .terminal-content > h3,
 .terminal-content > h4,
 .terminal-content > .admonition,
-.legal-card p,
+.legal-card p:not(.eyebrow),
 .legal-card li {
   max-width: 70ch;
 }
@@ -1400,7 +1400,7 @@ html.js .reveal:not(.in) {
 .terminal-content > blockquote,
 .terminal-content > .admonition,
 .terminal-content .footnotes,
-.legal-card p,
+.legal-card p:not(.eyebrow),
 .legal-card li,
 .terminal-content > p *:not(code),
 .terminal-content > ul *:not(code),
@@ -1419,4 +1419,14 @@ html.js .reveal:not(.in) {
 .legal-card code {
   font-family: "IBM Plex Mono", monospace !important;
   font-size: 0.92em;
+}
+
+/* The block that carries the page title is not a card: its h1 starts at the
+   page edge like on every other view (About, Impressum, Datenschutz). */
+.about:has(h1),
+.legal-card:has(> h1) {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
