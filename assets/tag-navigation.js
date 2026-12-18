@@ -1,13 +1,4 @@
 (() => {
-  const PRIMARY_NAVIGATION = [
-    ['Artikel', '/#posts'],
-    ['Themen', '/#topics'],
-    ['Snippets', '/snippets/'],
-    ['Glossar', '/glossary'],
-    ['Wissensnetz', '/knowledge'],
-    ['Archiv', '/archive']
-  ];
-
   function tagHref(label) {
     return `/tags/${encodeURIComponent(String(label || '').trim())}`;
   }
@@ -49,36 +40,6 @@
     root.querySelectorAll?.('.tag-chip').forEach(upgradeTagChip);
   }
 
-  function isCurrentNavigation(href) {
-    const path = window.location.pathname.replace(/\/$/, '') || '/';
-
-    if (href === '/snippets/') {
-      return path === '/snippets';
-    }
-
-    return !href.includes('#') && path === href;
-  }
-
-  function ensurePrimaryNavigation() {
-    const nav = document.querySelector('.main-nav');
-    if (!nav) {
-      return;
-    }
-
-    const links = PRIMARY_NAVIGATION.map(([label, href]) => {
-      const link = document.createElement('a');
-      link.href = href;
-      link.textContent = label;
-      if (isCurrentNavigation(href)) {
-        link.setAttribute('aria-current', 'page');
-      }
-      return link;
-    });
-
-    nav.querySelectorAll('a').forEach((link) => link.remove());
-    nav.prepend(...links);
-  }
-
   function loadKnowledgeNetwork() {
     if (window.location.pathname !== '/knowledge') {
       return;
@@ -116,7 +77,6 @@
   }
 
   upgradeTagChips();
-  ensurePrimaryNavigation();
   loadKnowledgeNetwork();
   loadKnowledgeGraph();
 

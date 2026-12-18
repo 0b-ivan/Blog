@@ -274,7 +274,6 @@ html[data-theme="node"] .post-card a {
 }
 
 /* Selection / current state = inversion plus text marker */
-html[data-theme="node"] .main-nav a[aria-current="page"],
 html[data-theme="node"] .topic.is-active,
 html[data-theme="node"] .tag-chip[aria-pressed="true"],
 html[data-theme="node"] button[aria-pressed="true"]:not(.terminal-dot),
@@ -285,8 +284,23 @@ html[data-theme="node"] ::selection {
   color: #000 !important;
 }
 
+/* Current page in the nav: text marker plus underline, no white box, so the
+   active entry keeps the weight of its neighbours (inversion = hover only). */
+html[data-theme="node"] .main-nav a[aria-current="page"] {
+  background-color: transparent !important;
+  color: #fff !important;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
 html[data-theme="node"] .main-nav a[aria-current="page"]::before {
   content: ">\00a0";
+}
+
+html[data-theme="node"] .main-nav a[aria-current="page"]:hover {
+  background-color: #fff !important;
+  color: #000 !important;
 }
 
 /* Controls: flat, bracketed feel, 44px targets */
