@@ -791,7 +791,22 @@ function removeDuplicateArticleHeading(html, title) {
   return headingText === escapedTitle ? rendered.slice(opening[0].length) : rendered;
 }
 
-function renderPostPage(post, relatedPosts = []) {
+// Previous (older) and next (newer) article in publication order.
+function findAdjacentPosts(posts, currentPost) {
+  const index = posts.findIndex((candidate) => candidate.slug === currentPost.slug);
+  if (index < 0) return {};
+  return { newer: posts[index - 1] || null, older: posts[index + 1] || null };
+}
+
+function renderPostPager({ newer = null, older = null } = {}) {
+  if (!newer && !older) return '';
+  const link = (post, rel, label) => (post
+    ? `<a class="post-pager__link post-pager__link--${rel}" href="/posts/${encodeURIComponent(post.slug)}" rel="${rel}"><span class="post-pager__label">${label}</span><span class="post-pager__title">${md.utils.escapeHtml(String(post.title || post.slug))}</span></a>`
+    : '<span class="post-pager__link post-pager__link--empty" aria-hidden="true"></span>');
+  return `<nav class="post-pager" aria-label="Weitere Artikel">${link(older, 'prev', '← Älterer Artikel')}${link(newer, 'next', 'Neuerer Artikel →')}</nav>`;
+}
+
+function renderPostPage(post, relatedPosts = [], adjacentPosts = {}) {
   const category = String(post.category || 'IT');
   const formattedDate = formatPostDate(post.date);
   const readingTime = Number(post.readingTime) || 1;
@@ -951,8 +966,7 @@ function renderPostPage(post, relatedPosts = []) {
           <p class="article-action-status" data-article-action-status aria-live="polite"></p>
         </section>
         ${relatedPostsHtml}
-        <p><a class="read-more" href="/">Zurück zur Startseite</a></p>
-        <p><a class="read-more" href="/impressum">Zum Impressum</a></p>
+        ${renderPostPager(adjacentPosts)}
       </article>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js"></script>
@@ -1272,7 +1286,7 @@ function registerRoutes(app, options = {}) {
 
       warmPdfInBackground(post.slug);
       const relatedPosts = findRelatedPosts(posts, post, 3);
-      let html = renderPostPage(post, relatedPosts);
+      let html = renderPostPage(post, relatedPosts, findAdjacentPosts(posts, post));
       if (options.decoratePostPage) {
         html = await options.decoratePostPage(html, post);
       }
@@ -1337,6 +1351,7 @@ module.exports = {
   generateRssFeed,
   relatedPostScore,
   findRelatedPosts,
+  findAdjacentPosts,
   renderRelatedPosts,
   getLegalInfo,
   isPublicRootPath,

@@ -26,3 +26,12 @@ describe('consistent views', () => {
     expect(footerLinks(res.text)).toEqual(CANONICAL_FOOTER);
   });
 });
+
+describe('article pager', () => {
+  const { findAdjacentPosts } = require('../server');
+  it('links the older and newer neighbour in publication order', () => {
+    const posts = [{ slug: 'c' }, { slug: 'b' }, { slug: 'a' }];
+    expect(findAdjacentPosts(posts, { slug: 'b' })).toEqual({ newer: { slug: 'c' }, older: { slug: 'a' } });
+    expect(findAdjacentPosts(posts, { slug: 'c' })).toEqual({ newer: null, older: { slug: 'b' } });
+  });
+});
