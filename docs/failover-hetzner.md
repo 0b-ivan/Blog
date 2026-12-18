@@ -50,8 +50,10 @@ docker compose pull && docker compose up -d
 
 ## Verhalten
 
-- Healthcheck: `GET /healthz` mit `Host: blog.obivan.org`, alle 5 s, nach 3 Fehlschlägen down, nach 2 Erfolgen wieder up.
-- Fällt der Heim-Peer weg (kein Handshake, Timeout), schaltet HAProxy nach etwa 15 s auf `hetzner` um. Kommt K3s zurück, geht der Verkehr nach etwa 10 s wieder nach Hause.
+- Healthcheck: `GET /healthz` mit `Host: blog.obivan.org`, alle 2 s (nach dem ersten Fehler jede Sekunde), nach 2 Fehlschlägen down, nach 2 Erfolgen wieder up. Connect- und Check-Timeout je 2 s.
+- Echter Traffic wird mitgezählt (`observe layer4`, `error-limit 1`, `on-error mark-down`): Ein einziger fehlgeschlagener Verbindungsaufbau zu K3s markiert den Server sofort als down. Der Request wird einmal wiederholt (`retries 1`, `retry-on conn-failure empty-response`), und `option redispatch 1` schickt diesen Versuch an `hetzner`.
+- Fällt der Heim-Peer weg, schaltet HAProxy daher nach 2 bis 4 s auf `hetzner` um, bei laufendem Traffic schon nach dem ersten Connect-Timeout (2 s). Kommt K3s zurück, geht der Verkehr nach etwa 4 s wieder nach Hause.
+- Preis dafür: Ein einzelner verlorener Verbindungsaufbau schickt den Traffic für einige Sekunden nach Hetzner. Bei einem wackligen Heimnetz ist das gewollt.
 - Die Antwort trägt `X-Kernel-Notes-Origin: k3s` oder `hetzner`.
 - Statistik: `curl http://127.0.0.1:8404/` auf dem Hetzner-Host.
 
