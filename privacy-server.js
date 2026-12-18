@@ -73,27 +73,48 @@ function stripExternalFontLinks(html) {
     .replace(/\s*<link\s+href="https:\/\/fonts\.googleapis\.com\/css2[^>]*>/g, '');
 }
 
+// Vendor files are served immutable for a year under fixed paths, so a
+// dependency upgrade must change the URL: otherwise browsers and the CDN keep
+// the old file (mermaid 11 kept rendering after the switch to 13, and its
+// cached entry mixed with new chunks into "Syntax error in text").
+function vendorVersion(name) {
+  try {
+    return JSON.parse(require('node:fs').readFileSync(path.join(nodeModules, name, 'package.json'), 'utf8')).version;
+  } catch {
+    return 'dev';
+  }
+}
+
+const VENDOR_VERSIONS = {
+  mermaid: vendorVersion('mermaid'),
+  mediumZoom: vendorVersion('medium-zoom'),
+  highlight: vendorVersion('@highlightjs/cdn-assets'),
+  markdownIt: vendorVersion('markdown-it')
+};
+
 function localizeBrowserDependencies(html) {
   return stripExternalFontLinks(html)
     .replaceAll(
       'https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js',
-      '/vendor/medium-zoom/medium-zoom.min.js'
+      `/vendor/medium-zoom/medium-zoom.min.js?v=${VENDOR_VERSIONS.mediumZoom}`
     )
     .replaceAll(
       'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs',
-      '/vendor/mermaid/mermaid.esm.min.mjs'
+      // Chunks imported by this entry are content-hashed, so the entry is the
+      // only file that needs the version.
+      `/vendor/mermaid/mermaid.esm.min.mjs?v=${VENDOR_VERSIONS.mermaid}`
     )
     .replaceAll(
       'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/github-dark.min.css',
-      '/vendor/highlight/styles/github-dark.min.css'
+      `/vendor/highlight/styles/github-dark.min.css?v=${VENDOR_VERSIONS.highlight}`
     )
     .replaceAll(
       'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js',
-      '/vendor/highlight/highlight.min.js'
+      `/vendor/highlight/highlight.min.js?v=${VENDOR_VERSIONS.highlight}`
     )
     .replaceAll(
       '/node_modules/markdown-it/dist/browser/markdown-it.umd.min.js',
-      '/vendor/markdown-it/markdown-it.umd.min.js'
+      `/vendor/markdown-it/markdown-it.umd.min.js?v=${VENDOR_VERSIONS.markdownIt}`
     );
 }
 
