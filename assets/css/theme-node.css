@@ -674,3 +674,8 @@ html[data-theme="node"] .nav-group__menu {
 html[data-theme="node"] .reading-progress-line__fill {
   background: #fff !important;
 }
+
+/* Emoji in articles stay monochrome in NODE mode. */
+html[data-theme="node"] .emoji {
+  filter: grayscale(1) contrast(1.4);
+}
