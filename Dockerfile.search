@@ -15,9 +15,8 @@ RUN npm install --omit=dev --no-audit --no-fund --onnxruntime-node-install=skip 
   && rm -f /usr/local/bin/npm /usr/local/bin/npx
 
 COPY rag ./
-COPY posts /app/posts
-
-RUN mkdir -p /data /models \
+# Articles are mounted from the content artifact at runtime (/app/posts).
+RUN mkdir -p /app/posts /data /models \
   && chown -R node:node /app /data /models
 
 USER node
