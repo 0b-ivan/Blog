@@ -26,7 +26,8 @@
     const node = isNode();
     // Name the action, not the state: in dark mode the button offers HELL.
     button.textContent = node ? '[ HELL ]' : '[ DUNKEL ]';
-    button.setAttribute('aria-label', node ? 'Hellen Modus einschalten' : 'Dunkelmodus einschalten');
+    // The accessible name must start with the visible word (WCAG 2.5.3, voice control).
+    button.setAttribute('aria-label', node ? 'Hell: hellen Modus einschalten' : 'Dunkel: Dunkelmodus einschalten');
     button.title = node ? 'Zum hellen Modus wechseln' : 'Zum Dunkelmodus (NODE) wechseln';
   };
 

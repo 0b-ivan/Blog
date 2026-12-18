@@ -798,7 +798,7 @@ function renderPostPage(post, relatedPosts = []) {
     <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
     <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
-    <link rel="stylesheet" href="/styles.css?v=20261218-2" />
+    <link rel="stylesheet" href="/styles.css?v=20261218-3" />
     <link rel="stylesheet" href="/image-viewer.css?v=20260819-3" />
     <link rel="stylesheet" href="/assets/related-posts.css" />
     <link rel="stylesheet" href="/assets/css/glossary.css" />
@@ -948,7 +948,7 @@ function renderPostPage(post, relatedPosts = []) {
         });
       }
     </script>
-    <script src="/script.js?v=20260922-1"></script>
+    <script src="/script.js?v=20261218-1"></script>
     <script src="/assets/article-hero-motion.js?v=20261218-1" defer></script>
     <script src="/assets/nav-scroll-cue.js" defer></script>
     <script src="/assets/glossary.js" defer></script>
@@ -964,7 +964,17 @@ function renderPostPage(post, relatedPosts = []) {
           securityLevel: 'strict',
           theme: 'dark'
         });
-        mermaid.run({ nodes: mermaidBlocks });
+        // Mermaid emits role="img" without a name: label every diagram by its node texts.
+        mermaid.run({ nodes: mermaidBlocks }).then(() => {
+          mermaidBlocks.forEach((block) => {
+            const svg = block.querySelector('svg');
+            if (!svg || svg.getAttribute('aria-label') || svg.getAttribute('aria-labelledby')) return;
+            const labels = [...svg.querySelectorAll('.nodeLabel, text')]
+              .map((node) => node.textContent.trim())
+              .filter((text, index, all) => text && all.indexOf(text) === index);
+            svg.setAttribute('aria-label', 'Diagramm: ' + (labels.join(', ').slice(0, 200) || 'ohne Beschriftung'));
+          });
+        }).catch(() => {});
       }
     </script>
   </body>
