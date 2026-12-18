@@ -1,0 +1,42 @@
+name: Setup cover tooling
+description: Node, npm-Abhängigkeiten, semantisches Ranking (E5) und Pixabay-API-Cache für die Cover-Workflows.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: package-lock.json
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Install semantic cover ranking dependencies
+      shell: bash
+      # CPU-Inferenz; den optionalen CUDA-Download von onnxruntime-node überspringen.
+      run: npm install --prefix rag --package-lock=false --no-audit --no-fund --onnxruntime-node-install=skip
+
+    - name: Cache semantic cover ranking model
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/kernel-grep-models
+        key: kernel-grep-e5-${{ runner.os }}-${{ hashFiles('rag/package.json') }}
+        restore-keys: |
+          kernel-grep-e5-${{ runner.os }}-
+
+    - name: Build Pixabay cache key
+      id: pixabay_cache_key
+      shell: bash
+      run: echo "key=pixabay-api-${RUNNER_OS}-$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Pixabay API cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/pixabay
+        key: ${{ steps.pixabay_cache_key.outputs.key }}
+        restore-keys: |
+          pixabay-api-${{ runner.os }}-
