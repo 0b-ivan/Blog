@@ -1335,17 +1335,9 @@ html.js .reveal:not(.in) {
 }
 
 /* Light mode: a flat bar from edge to edge, flush with the top, with one
-   rule underneath (the same shape as the dark bar). */
-@media (min-width: 621px) {
-  .site-header {
-    top: 0;
-    border-width: 0 0 1px;
-    border-radius: 0;
-  }
-}
-
-@media (max-width: 620px) {
-  .site-header {
-    width: calc(100% - 1rem);
-  }
+   rule underneath (the same shape as the dark bar), on every viewport. */
+.site-header {
+  top: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
 }

@@ -502,7 +502,10 @@ async function main() {
     const mobileHeaderRadius = await mobileHomeHeader.evaluate((element) =>
       Number.parseFloat(element.ownerDocument.defaultView.getComputedStyle(element).borderTopLeftRadius)
     );
-    assert.ok(mobileHeaderRadius >= 16, 'Mobile header should keep a rounded card shape');
+    assert.ok(
+      mobileHeaderRadius === 0 && mobileHomeHeaderBox && mobileHomeHeaderBox.x === 0 && mobileHomeHeaderBox.width === 390,
+      'Mobile header should be a flat bar across the full viewport width'
+    );
     assert.ok(
       mobileHomeHeaderBox
       && mobileHomeHeroBox
