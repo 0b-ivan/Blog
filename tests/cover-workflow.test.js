@@ -22,8 +22,7 @@ describe('cover review workflows', () => {
     );
 
     expect(workflow).toContain('/tmp/cover-candidates/${slug}.json');
-    expect(workflow).toContain('Install semantic ranking dependencies');
-    expect(workflow).toContain('Cache Kernel Grep embedding model');
+    expect(workflow).toContain('uses: ./.github/actions/setup-cover-tooling');
     expect(workflow).toContain('scripts/rerank-cover-candidates-e5.js');
     expect(workflow).toContain('--reports-dir /tmp/cover-candidates');
     expect(workflow).toContain('--cache-dir "$RAG_MODEL_CACHE"');
@@ -47,5 +46,18 @@ describe('cover review workflows', () => {
     expect(workflow).toContain("github.event_name == 'workflow_dispatch' && inputs.batch_size || '20'");
     expect(workflow).toContain('node scripts/list-missing-cover-posts.js "${args[@]}"');
     expect(workflow).toContain('[ -n "$post" ] || continue');
+  });
+
+  it('keeps cover tooling setup in one composite action', () => {
+    const action = fs.readFileSync(
+      path.join(__dirname, '..', '.github', 'actions', 'setup-cover-tooling', 'action.yml'),
+      'utf8'
+    );
+
+    expect(action).toContain('using: composite');
+    expect(action).toContain('Install semantic cover ranking dependencies');
+    expect(action).toContain('--onnxruntime-node-install=skip');
+    expect(action).toContain('path: .cache/kernel-grep-models');
+    expect(action).toContain('path: .cache/pixabay');
   });
 });
