@@ -556,20 +556,21 @@ html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
 }
 
 /* Cover as a dithered block at the top of the hero (text-first, never
-   behind text). Shown whole (contain) on black: cropping a wide photo into
-   a flat strip made the subject unrecognisable. */
+   behind text). Rendered server-side as a 16:9 crop at half the column
+   width, so it fills the hero edge to edge with crisp 2x2 dots. */
 html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
   display: block !important;
   position: relative;
   inset: auto;
   z-index: 0;
-  height: clamp(11rem, 34vw, 24rem);
+  height: auto;
+  aspect-ratio: 16 / 9;
   margin-bottom: 1rem;
   border-bottom: 1px solid #fff !important;
   background-image: var(--article-cover-ascii, none) !important;
   background-position: center;
   background-color: #000 !important;
-  background-size: contain;
+  background-size: cover;
   background-repeat: no-repeat;
   opacity: 1;
 }
