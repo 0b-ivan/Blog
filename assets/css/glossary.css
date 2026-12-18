@@ -3,9 +3,11 @@ abbr.glossary-term {
 }
 
 abbr.glossary-term--interactive {
-  border-bottom: 1px dotted currentColor;
   cursor: help;
-  text-decoration: none;
+  /* text-decoration follows line wraps cleanly; border-bottom on an inline
+     element broke into stray fragments across lines. */
+  text-decoration: underline dotted currentColor;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
 }
 

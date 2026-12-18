@@ -1,7 +1,4 @@
-const express = require('express');
-const seo = require('./seo-server');
-
-const port = process.env.PORT || 8080;
+const app = require('./app');
 
 function injectStagingMarker(html) {
   const source = String(html || '');
@@ -32,29 +29,16 @@ function injectStagingMarker(html) {
   return output;
 }
 
+function stagingMarkerTransform(html) {
+  return injectStagingMarker(html);
+}
+
 function createApp() {
-  const app = express();
-  app.disable('x-powered-by');
-
-  app.use((req, res, next) => {
-    const originalSend = res.send.bind(res);
-    res.send = (body) => {
-      if (typeof body === 'string') {
-        return originalSend(injectStagingMarker(body));
-      }
-      return originalSend(body);
-    };
-    next();
-  });
-
-  app.use(seo.createApp());
-  return app;
+  return app.createApp({ htmlTransforms: [stagingMarkerTransform] });
 }
 
 function startServer() {
-  return createApp().listen(port, () => {
-    console.log(`kernel-notes staging listening on :${port} with visual staging marker`);
-  });
+  return app.startServer({ htmlTransforms: [stagingMarkerTransform], label: 'staging' });
 }
 
 if (require.main === module) {
@@ -63,6 +47,7 @@ if (require.main === module) {
 
 module.exports = {
   injectStagingMarker,
+  stagingMarkerTransform,
   createApp,
   startServer
 };

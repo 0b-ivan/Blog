@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   observe:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       STATUS_URL: https://staging-blog.obivan.org/api/kubernetes-status

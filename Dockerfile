@@ -3,7 +3,10 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-noto-cjk \
   && rm -rf /var/lib/apt/lists/*
 
-FROM node:26-alpine AS app-deps
+# Build stage uses the same Node major and libc (glibc, Debian 13) as the
+# distroless runtime below. Keep both in sync: node_modules built on another
+# major or on musl break as soon as a native addon is added.
+FROM node:22-trixie-slim AS app-deps
 
 COPY --from=cover-fonts /usr/share/fonts/truetype/dejavu /usr/share/fonts/truetype/dejavu
 COPY --from=cover-fonts /usr/share/fonts/opentype/noto /usr/share/fonts/opentype/noto
@@ -46,7 +49,7 @@ COPY styles.css image-viewer.css ./
 COPY assets ./assets
 COPY config ./config
 COPY lib ./lib
-COPY server.js enhanced-server.js privacy-server.js seo-server.js staging-server.js analytics-server.js ./
+COPY app.js server.js enhanced-server.js privacy-server.js seo-server.js staging-server.js analytics-server.js ./
 
 # Current article content remains in the image as a bootstrap/fallback.
 # Production mounts persistent volumes over these paths.
@@ -61,4 +64,4 @@ ENV SEARCH_SERVICE_URL=http://search:8090/search
 ENV PDF_SERVICE_URL=http://pdf:8092
 
 EXPOSE 8080
-CMD ["seo-server.js"]
+CMD ["app.js"]

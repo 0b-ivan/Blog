@@ -24,16 +24,41 @@ env:
   PDF_IMAGE: kernel-notes-pdf:ci
 
 jobs:
-  checks:
-    # Playwright unterstützt Chromium auf ubuntu-latest (26.04) noch nicht.
+  classify:
+    name: Classify changes
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      heavy: ${{ steps.changes.outputs.heavy }}
+      security: ${{ steps.changes.outputs.security }}
+      semantic: ${{ steps.changes.outputs.semantic }}
 
     steps:
       - name: Checkout full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+
+      - name: Enforce staging to production branch flow
+        if: ${{ github.event_name == 'pull_request' || inputs.pr_number != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          pr_json="$(gh api "/repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+          base="$(printf '%s' "$pr_json" | jq -r '.base.ref')"
+          head="$(printf '%s' "$pr_json" | jq -r '.head.ref')"
+          head_repo="$(printf '%s' "$pr_json" | jq -r '.head.repo.full_name')"
+          base_sha="$(printf '%s' "$pr_json" | jq -r '.base.sha')"
+          if [ "$base" = main ]; then
+            git fetch origin staging
+          fi
+          node scripts/check-production-pr.js "$base" "$head" "$head_repo" "$GITHUB_REPOSITORY" "$base_sha"
 
       - name: Classify changed files
         id: changes
@@ -90,6 +115,18 @@ jobs:
           echo "semantic=$semantic" >> "$GITHUB_OUTPUT"
           echo "Classification: heavy=$heavy security=$security semantic=$semantic"
 
+  static:
+    name: Static checks and unit tests
+    needs: classify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -127,38 +164,13 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do
             bash -n "$file"
-          done < <(find scripts snippets -type f -name '*.sh' -print0)
+          done < <(find scripts snippets .github/actions -type f -name '*.sh' -print0)
 
       - name: Lint
         run: npm run lint
 
       - name: Unit and API tests with coverage
         run: npm run test:coverage
-
-      - name: Install semantic search dependencies
-        if: steps.changes.outputs.heavy == 'true' || steps.changes.outputs.semantic == 'true'
-        # Semantic search uses CPU inference in CI. Avoid onnxruntime-node's optional CUDA NuGet download.
-        run: npm install --prefix rag --package-lock=false --no-audit --no-fund --onnxruntime-node-install=skip
-
-      - name: Semantic search unit tests
-        if: steps.changes.outputs.heavy == 'true'
-        run: npm run rag:test
-
-      - name: Cache Kernel Grep embedding model
-        if: steps.changes.outputs.semantic == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/kernel-grep-models
-          key: kernel-grep-e5-${{ runner.os }}-${{ hashFiles('rag/package.json') }}
-          restore-keys: |
-            kernel-grep-e5-${{ runner.os }}-
-
-      - name: Semantic search regression tests
-        if: steps.changes.outputs.semantic == 'true'
-        env:
-          RAG_MODEL_CACHE: ${{ github.workspace }}/.cache/kernel-grep-models
-          RAG_REGRESSION_EMBEDDER_MODE: e5
-        run: npm run rag:test:regression
 
       - name: Validate Docker Compose
         run: docker compose config
@@ -184,12 +196,90 @@ jobs:
           docker compose -f ops/obsidian-livesync/docker-compose.yml --profile publisher config
           docker compose -f ops/obsidian-livesync/docker-compose.yml --profile cloudflare --profile headless config
 
+  semantic:
+    name: Semantic search
+    needs: classify
+    if: needs.classify.outputs.heavy == 'true' || needs.classify.outputs.semantic == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build article version history
+        run: npm run posts:build-history
+
+      - name: Install semantic search dependencies
+        if: needs.classify.outputs.heavy == 'true' || needs.classify.outputs.semantic == 'true'
+        # Semantic search uses CPU inference in CI. Avoid onnxruntime-node's optional CUDA NuGet download.
+        run: npm install --prefix rag --package-lock=false --no-audit --no-fund --onnxruntime-node-install=skip
+
+      - name: Semantic search unit tests
+        if: needs.classify.outputs.heavy == 'true'
+        run: npm run rag:test
+
+      - name: Cache Kernel Grep embedding model
+        if: needs.classify.outputs.semantic == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/kernel-grep-models
+          key: kernel-grep-e5-${{ runner.os }}-${{ hashFiles('rag/package.json') }}
+          restore-keys: |
+            kernel-grep-e5-${{ runner.os }}-
+
+      - name: Semantic search regression tests
+        if: needs.classify.outputs.semantic == 'true'
+        env:
+          RAG_MODEL_CACHE: ${{ github.workspace }}/.cache/kernel-grep-models
+          RAG_REGRESSION_EMBEDDER_MODE: e5
+        run: npm run rag:test:regression
+
+  integration:
+    name: Integration smoke and image scan
+    needs: classify
+    if: needs.classify.outputs.heavy == 'true'
+    # Playwright unterstützt Chromium auf Ubuntu 26.04 noch nicht.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build article version history
+        run: npm run posts:build-history
+
       - name: Setup Docker Buildx
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build blog image once
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -200,7 +290,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=pr-blog
 
       - name: Build Kernel Grep image once
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -211,7 +301,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=pr-search
 
       - name: Build Kubernetes status image once
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -222,7 +312,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=pr-status
 
       - name: Build Chaos Monkey image once
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -233,7 +323,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=pr-chaos
 
       - name: Build LaTeX PDF image once
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -244,13 +334,13 @@ jobs:
           cache-to: type=gha,mode=max,scope=pr-pdf
 
       - name: Start stack without rebuilding images
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         env:
           RAG_EMBEDDER_MODE: hash
         run: docker compose up -d --no-build
 
       - name: Wait for health endpoint
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         run: |
           for _ in $(seq 1 40); do
             if curl -fsS http://127.0.0.1:8080/healthz >/dev/null; then
@@ -264,7 +354,7 @@ jobs:
           exit 1
 
       - name: Install Chromium smoke-test runtime
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         run: |
           set -euo pipefail
           PLAYWRIGHT_RUNTIME=/tmp/playwright-runtime
@@ -275,7 +365,7 @@ jobs:
           echo "NODE_PATH=$PLAYWRIGHT_RUNTIME/node_modules" >> "$GITHUB_ENV"
 
       - name: LaTeX PDF smoke test
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -341,25 +431,25 @@ jobs:
           done
 
       - name: Browser click smoke test
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         env:
           BLOG_BASE_URL: http://127.0.0.1:8080
           BROWSER_SMOKE_ALLOW_STATUS_UNAVAILABLE: "true"
         run: node e2e/browser-smoke.js
 
       - name: Archive and history smoke test
-        if: steps.changes.outputs.heavy == 'true'
+        if: needs.classify.outputs.heavy == 'true'
         env:
           BLOG_BASE_URL: http://127.0.0.1:8080
           BROWSER_SMOKE_ALLOW_STATUS_UNAVAILABLE: "true"
         run: node e2e/archive-history-smoke.js
 
       - name: Shutdown stack
-        if: always() && steps.changes.outputs.heavy == 'true'
+        if: always() && needs.classify.outputs.heavy == 'true'
         run: docker compose down -v
 
       - name: Trivy filesystem scan
-        if: steps.changes.outputs.security == 'true'
+        if: needs.classify.outputs.security == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
@@ -371,7 +461,7 @@ jobs:
           exit-code: '0'
 
       - name: Trivy blog image scan
-        if: steps.changes.outputs.security == 'true'
+        if: needs.classify.outputs.security == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.BLOG_IMAGE }}
@@ -382,7 +472,7 @@ jobs:
           exit-code: '0'
 
       - name: Trivy Kernel Grep image scan
-        if: steps.changes.outputs.security == 'true'
+        if: needs.classify.outputs.security == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.SEARCH_IMAGE }}
@@ -393,7 +483,7 @@ jobs:
           exit-code: '0'
 
       - name: Trivy LaTeX PDF image scan
-        if: steps.changes.outputs.security == 'true'
+        if: needs.classify.outputs.security == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.PDF_IMAGE }}
@@ -404,7 +494,7 @@ jobs:
           exit-code: '0'
 
       - name: Create blog CRITICAL report
-        if: ${{ steps.changes.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
+        if: ${{ needs.classify.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.BLOG_IMAGE }}
@@ -416,7 +506,7 @@ jobs:
           exit-code: '0'
 
       - name: Enforce blog CRITICAL gate
-        if: ${{ steps.changes.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
+        if: ${{ needs.classify.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -450,7 +540,7 @@ jobs:
           PY
 
       - name: Create Kernel Grep CRITICAL report
-        if: ${{ steps.changes.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
+        if: ${{ needs.classify.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.SEARCH_IMAGE }}
@@ -462,7 +552,7 @@ jobs:
           exit-code: '0'
 
       - name: Enforce Kernel Grep CRITICAL gate
-        if: ${{ steps.changes.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
+        if: ${{ needs.classify.outputs.security == 'true' && vars.TRIVY_STRICT != 'false' }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -495,10 +585,39 @@ jobs:
           sys.exit(1)
           PY
 
+  # Required Check bleibt "checks": Branch-Protection, Auto-Merge und Mirror-Job hängen an diesem Namen.
+  checks:
+    if: ${{ always() }}
+    needs:
+      - classify
+      - static
+      - semantic
+      - integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+
+    steps:
+      - name: Aggregate job results
+        shell: bash
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          failed="$(printf '%s' "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')"
+          if [ -n "$failed" ]; then
+            echo "Failed or cancelled: $failed" >&2
+            exit 1
+          fi
+          if [ "$(printf '%s' "$RESULTS" | jq -r '.classify.result')" != success ]; then
+            echo 'Classification did not succeed.' >&2
+            exit 1
+          fi
+
 
   local-assets:
     name: Local assets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
 
     steps:
@@ -515,7 +634,7 @@ jobs:
     needs:
       - checks
       - local-assets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       checks: write

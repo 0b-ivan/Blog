@@ -34,7 +34,12 @@
     terminal.style.removeProperty('--article-cover-motion-brightness');
   }
 
+  function measureHero() {
+    terminal.style.setProperty('--article-hero-height', `${Math.ceil(hero.offsetHeight)}px`);
+  }
+
   function measure() {
+    measureHero();
     const terminalTop = terminal.getBoundingClientRect().top + globalThis.scrollY;
     const viewportLead = globalThis.innerHeight * 0.42;
 
@@ -68,6 +73,10 @@
   reducedMotionMedia.addEventListener?.('change', refresh);
   globalThis.addEventListener('resize', refresh, { passive: true });
   globalThis.addEventListener('scroll', requestUpdate, { passive: true });
+
+  if (typeof globalThis.ResizeObserver === 'function') {
+    new globalThis.ResizeObserver(measureHero).observe(hero);
+  }
 
   measure();
   update();
