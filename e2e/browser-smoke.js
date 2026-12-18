@@ -277,12 +277,17 @@ async function main() {
       assert.equal(
         await readingProgress.evaluate((element) => element.ownerDocument.defaultView.globalThis.getComputedStyle(element).position),
         'fixed',
-        `Reading progress should be a subtle bottom overlay for ${href}`
+        `Reading progress should be a fixed line under the header for ${href}`
+      );
+      const readingProgressBox = await readingProgress.boundingBox();
+      assert.ok(
+        readingProgressBox && readingProgressBox.height <= 3 && readingProgressBox.width >= (page.viewportSize()?.width || 0) - 1,
+        `Reading progress should be a thin full-width line, not a widget, for ${href}`
       );
       assert.equal(
-        await readingProgress.locator('[data-reading-progress-toggle]').count(),
-        1,
-        `Reading progress toggle missing for ${href}`
+        await page.locator('[data-reading-progress-toggle], [data-reading-progress-rive], .reading-progress-burst').count(),
+        0,
+        `Old reading-progress bubble, Rive canvas or emoji burst must be gone for ${href}`
       );
 
       if (!terminalProgressVerified) {
@@ -295,7 +300,7 @@ async function main() {
 
         await page.waitForFunction(() => {
           const progressElement = globalThis.document.querySelector('[data-reading-progress]');
-          const meter = globalThis.document.querySelector('[data-reading-progress-meter]');
+          const meter = globalThis.document.querySelector('[data-reading-progress]');
           return Boolean(
             progressElement?.classList.contains('is-visible')
             && Number(meter?.getAttribute('aria-valuenow') || 0) > 2
@@ -327,7 +332,7 @@ async function main() {
         });
 
         await page.waitForFunction(() => {
-          const meter = globalThis.document.querySelector('[data-reading-progress-meter]');
+          const meter = globalThis.document.querySelector('[data-reading-progress]');
           const value = Number(meter?.getAttribute('aria-valuenow') || 0);
           return value > 2 && value < 100;
         });
@@ -502,7 +507,10 @@ async function main() {
     const mobileHeaderRadius = await mobileHomeHeader.evaluate((element) =>
       Number.parseFloat(element.ownerDocument.defaultView.getComputedStyle(element).borderTopLeftRadius)
     );
-    assert.ok(mobileHeaderRadius >= 16, 'Mobile header should keep a rounded card shape');
+    assert.ok(
+      mobileHeaderRadius === 0 && mobileHomeHeaderBox && mobileHomeHeaderBox.x === 0 && mobileHomeHeaderBox.width === 390,
+      'Mobile header should be a flat bar across the full viewport width'
+    );
     assert.ok(
       mobileHomeHeaderBox
       && mobileHomeHeroBox
@@ -641,17 +649,8 @@ async function main() {
       (await page.request.get(`${baseUrl}/assets/article-hero-motion.js`)).ok(),
       'Article hero motion asset should be available'
     );
-    assert.ok((await page.request.get(`${baseUrl}/vendor/rive/rive.js`)).ok(), 'Self-hosted Rive runtime should be available');
-    assert.ok((await page.request.get(`${baseUrl}/vendor/rive/rive.wasm`)).ok(), 'Self-hosted Rive WASM should be available');
-    assert.ok((await page.request.get(`${baseUrl}/assets/rive/liquid_download.riv`)).ok(), 'Local Rive liquid asset should be available');
-    assert.equal(
-      await page.locator('script[data-rive-runtime]').count(),
-      0,
-      'Rive runtime should not be loaded eagerly on article entry'
-    );
     await page.mouse.wheel(0, 650);
-    const compactProgress = page.locator('[data-reading-progress].is-compact');
-    await compactProgress.waitFor({ state: 'visible', timeout: 5_000 });
+    await page.locator('[data-reading-progress].is-visible').waitFor({ state: 'attached', timeout: 5_000 });
     await page.waitForTimeout(80);
 
     const coverMotionAfter = await mobileTerminal.evaluate((terminal) => {
@@ -674,151 +673,31 @@ async function main() {
       coverMotionAfter.brightness < coverMotionBefore.brightness,
       `Mobile cover should darken subtly while leaving the hero (before=${coverMotionBefore.brightness}, after=${coverMotionAfter.brightness})`
     );
-    let compactProgressBox = null;
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      compactProgressBox = await compactProgress.boundingBox();
-      if (
-        compactProgressBox
-        && compactProgressBox.width <= 50
-        && compactProgressBox.height <= 50
-      ) {
-        break;
-      }
-      await page.waitForTimeout(50);
-    }
+    const progressValue = () => mobileProgress.evaluate((element) => Number(element.getAttribute('aria-valuenow') || 0));
+    const mobileLineBox = await mobileProgress.boundingBox();
     assert.ok(
-      compactProgressBox
-      && compactProgressBox.width <= 50
-      && compactProgressBox.height <= 50,
-      `Reading progress should collapse into a compact bubble on mobile after its size transition (actual=${compactProgressBox ? `${compactProgressBox.width}x${compactProgressBox.height}` : 'missing'})`
+      mobileLineBox && mobileLineBox.height <= 3 && mobileLineBox.x === 0 && mobileLineBox.width >= 389,
+      `Mobile reading progress should be a thin full-width line (actual=${mobileLineBox ? `${mobileLineBox.width}x${mobileLineBox.height}` : 'missing'})`
     );
-    assert.ok(
-      compactProgressBox.x + compactProgressBox.width >= 390 - 24,
-      'Compact reading progress should default to the bottom-right edge on mobile'
-    );
-    assert.equal(
-      await compactProgress.locator('.reading-progress__bubble-fill').count(),
-      1,
-      'Compact reading progress should expose an inner bubble fill'
-    );
-    const fillHeightBefore = await compactProgress.locator('.reading-progress__bubble-fill').evaluate(
-      (element) => Number.parseFloat(element.ownerDocument.defaultView.globalThis.getComputedStyle(element).height)
-    );
-    const hueBefore = await compactProgress.evaluate(
-      (element) => Number.parseFloat(element.ownerDocument.defaultView.globalThis.getComputedStyle(element).getPropertyValue('--progress-hue'))
-    );
+    assert.ok(mobileLineBox.y <= 1, 'Mobile reading progress should sit at the top edge once the header has scrolled away');
+    const valueBefore = await progressValue();
     await page.mouse.wheel(0, 700);
     await page.waitForTimeout(250);
-    const fillHeightAfter = await compactProgress.locator('.reading-progress__bubble-fill').evaluate(
-      (element) => Number.parseFloat(element.ownerDocument.defaultView.globalThis.getComputedStyle(element).height)
-    );
-    const hueAfter = await compactProgress.evaluate(
-      (element) => Number.parseFloat(element.ownerDocument.defaultView.globalThis.getComputedStyle(element).getPropertyValue('--progress-hue'))
-    );
-    assert.ok(
-      fillHeightAfter >= fillHeightBefore,
-      'Reading progress bubble fill should rise as the article is read'
-    );
-    assert.ok(
-      hueAfter >= hueBefore,
-      'Reading progress bubble should shift from red toward green while reading'
-    );
-
-    await page.evaluate(() => {
-      const contentNode = globalThis.globalThis.document.querySelector('.terminal-content');
-      if (!contentNode) return;
-      const rect = contentNode.getBoundingClientRect();
-      const absoluteTop = globalThis.scrollY + rect.top;
-      const target = absoluteTop + contentNode.scrollHeight * 0.8 - globalThis.innerHeight;
-      globalThis.scrollTo(0, Math.max(0, target));
-    });
-    const riveProgressCanvas = page.locator('[data-reading-progress-rive]');
-    let riveState = '';
-    for (let attempt = 0; attempt < 150; attempt += 1) {
-      riveState = (await riveProgressCanvas.getAttribute('data-rive-state')) || '';
-      if (riveState === 'ready' || riveState === 'error') break;
-      await page.waitForTimeout(100);
-    }
-    const riveError = await riveProgressCanvas.getAttribute('data-rive-error');
-    assert.equal(
-      riveState,
-      'ready',
-      `Rive should initialize after late reading progress (state=${riveState || 'unset'}, error=${riveError || 'none'})`
-    );
-    assert.equal(
-      await page.locator('script[data-rive-runtime]').count(),
-      1,
-      'Rive runtime should lazy-load once late reading progress is reached'
-    );
-
-    const dragStartBox = await compactProgress.boundingBox();
-    assert.ok(dragStartBox, 'Compact reading progress should have a draggable bounding box');
-    const dragStartX = dragStartBox.x + dragStartBox.width / 2;
-    const dragStartY = dragStartBox.y + dragStartBox.height / 2;
-    await page.mouse.move(dragStartX, dragStartY);
-    await page.mouse.down();
-    await page.mouse.move(28, Math.max(80, dragStartY - 90), { steps: 8 });
-    await page.mouse.up();
-    await page.waitForTimeout(250);
-
-    const draggedProgressBox = await compactProgress.boundingBox();
-    assert.ok(
-      draggedProgressBox && draggedProgressBox.x <= 20,
-      'Dragging the compact reading progress across the viewport should snap it to the left edge'
-    );
-    const storedProgressPosition = await page.evaluate(() => {
-      const raw = globalThis.localStorage.getItem('kernel-notes:reading-progress-position');
-      return raw ? JSON.parse(raw) : null;
-    });
-    assert.equal(
-      storedProgressPosition?.side,
-      'left',
-      'Dragged reading progress position should persist in localStorage'
-    );
-
-    await compactProgress.locator('[data-reading-progress-toggle]').click();
-    const expandedProgress = page.locator('[data-reading-progress].is-expanded');
-    await expandedProgress.waitFor({ state: 'visible', timeout: 5_000 });
-    let expandedProgressBox = null;
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      expandedProgressBox = await expandedProgress.boundingBox();
-      if (expandedProgressBox && expandedProgressBox.width >= 240) {
-        break;
-      }
-      await page.waitForTimeout(50);
-    }
-    assert.ok(
-      expandedProgressBox && expandedProgressBox.width >= 240,
-      'Tapping the compact reading progress should expand it again after its size transition'
-    );
+    assert.ok(await progressValue() > valueBefore, 'Reading progress should grow as the article is read');
 
     const mobileEngagement = page.locator('.article-engagement');
     await mobileEngagement.waitFor({ state: 'visible' });
     await mobileEngagement.scrollIntoViewIfNeeded();
-    const completionDroplets = page.locator('.reading-progress-burst__droplet');
-    const completionDrips = page.locator('.reading-progress-burst__drip');
-    const completionParticles = page.locator('.reading-progress-burst__particle');
-    await completionDroplets.first().waitFor({ state: 'attached', timeout: 5_000 });
-    assert.ok(
-      await completionDroplets.count() >= 6,
-      'Reading progress completion should release a local liquid splash'
+    await page.waitForFunction(
+      () => Number(globalThis.document.querySelector('[data-reading-progress]')?.getAttribute('aria-valuenow') || 0) === 100,
+      null,
+      { timeout: 5_000 }
     );
-    assert.ok(
-      await completionDrips.count() >= 2,
-      'Reading progress completion should create downward liquid drips over nearby content'
+    assert.equal(
+      await page.locator('.reading-progress-burst, .reading-progress-burst__particle').count(),
+      0,
+      'Finishing an article must not release an emoji burst'
     );
-    assert.ok(
-      await completionParticles.count() >= 8,
-      'Reading progress completion should restore the multi-emoji burst'
-    );
-    const completionEmoji = await completionParticles.allTextContents();
-    assert.ok(completionEmoji.includes('❓'), 'Completion burst should include a question mark');
-    assert.ok(completionEmoji.some((emoji) => emoji.startsWith('👍')), 'Completion burst should include thumbs');
-    const completionHue = await mobileProgress.evaluate(
-      (element) => Number.parseFloat(element.ownerDocument.defaultView.globalThis.getComputedStyle(element).getPropertyValue('--progress-hue'))
-    );
-    assert.equal(completionHue, 120, 'Completed reading progress bubble should end green');
-    await page.locator('[data-reading-progress].is-complete').waitFor({ state: 'attached', timeout: 5_000 });
     const mobileGraph = page.locator('.knowledge-graph');
     await mobileGraph.waitFor({ state: 'attached', timeout: 10_000 });
     await mobileGraph.scrollIntoViewIfNeeded();
@@ -894,7 +773,14 @@ async function main() {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await Promise.all([
       page.waitForURL((url) => url.pathname === '/snippets/' || url.pathname === '/snippets'),
-      page.locator('a[href="/snippets/"]').first().click()
+      (async () => {
+        const groupToggle = page.locator('.nav-group__toggle').first();
+        if (await groupToggle.isVisible()) {
+          await groupToggle.click();
+          assert.equal(await groupToggle.getAttribute('aria-expanded'), 'true', 'Wissen menu should expand on click');
+        }
+        await page.locator('a[href="/snippets/"]:visible').first().click();
+      })()
     ]);
     await page.locator('.snippet-library h1').waitFor({ state: 'visible' });
     await waitForSnippetLibrary(page);

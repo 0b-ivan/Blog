@@ -490,12 +490,12 @@ Body
     expect(html).toMatch(/\/styles\.css\?v=[^"]+/);
     expect(html).not.toContain('article-hero-transition');
     expect(html).not.toContain('GMT');
-    expect(html).toContain('data-reading-progress');
-    expect(html).toContain('data-reading-progress-toggle');
-    expect(html).toContain('data-reading-progress-meter');
-    expect(html).toContain('data-reading-progress-value-compact');
-    expect(html).toContain('reading-progress__bubble-fill');
-    expect(html).toContain('data-reading-progress-rive');
+    // Reading progress is a thin line under the header (Ivan, 2026-12-18):
+    // no floating bubble, no Rive animation, no emoji burst.
+    expect(html).toMatch(/class="reading-progress-line" data-reading-progress role="progressbar"/);
+    expect(html).toContain('data-reading-progress-bar');
+    expect(html).not.toContain('data-reading-progress-toggle');
+    expect(html).not.toContain('data-reading-progress-rive');
     expect(html).not.toContain('<script src="/vendor/rive/rive.js"');
     expect(html).toMatch(/\/assets\/article-analytics\.js\?v=[^"]+/);
     expect(html).toMatch(/\/assets\/article-hero-motion\.js\?v=[^"]+/);

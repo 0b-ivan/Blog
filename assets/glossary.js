@@ -111,6 +111,8 @@
     seen.add(key);
     term.classList.add('glossary-term--interactive');
     term.tabIndex = 0;
+    // aria-expanded is only allowed on an interactive role.
+    term.setAttribute('role', 'button');
     term.setAttribute('aria-describedby', tooltip.id);
     term.setAttribute('aria-expanded', 'false');
 

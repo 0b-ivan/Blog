@@ -1,9 +1,11 @@
-const { defineConfig } = require('vitest/config');
+const { defineConfig, configDefaults } = require('vitest/config');
 
 module.exports = defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // e2e/visual holds Playwright specs, run by their own runner (Visual Quality workflow).
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
