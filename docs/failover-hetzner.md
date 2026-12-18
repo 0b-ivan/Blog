@@ -38,7 +38,8 @@ Der Veröffentlichungs-Workflow prüft `https://staging-blog.obivan.org` (`/heal
 - Compose-Projekt `blog-staging` unter `/opt/Blog/staging`, Container `kernel-notes-staging-{blog,search,pdf}`, Blog auf `127.0.0.1:1887`.
 - Die staging-Images enthalten die Inhalte, es gibt keine Content-Volumes. Nur das Embedding-Modell teilt sich die Instanz mit Prod (`kernel-notes-search-models`).
 - `cd-staging.yml` aktualisiert die Instanz bei jedem Push auf `staging`, der Images baut, mit denselben SHA-Images wie K3s, und zwar vor der Prüfung „Wait for published staging build“. Die Version auf Hetzner ist damit dieselbe wie auf K3s.
-- Der Job läuft im Environment `hetzner-staging`, weil `production` nur `main` deployen darf. Dort braucht es die Secrets `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_SSH_KEY`, `HETZNER_KNOWN_HOSTS` und optional `HETZNER_PORT` (Werte wie in `production`, siehe `ops/hetzner/README.md`). Fehlen sie, überspringt der Schritt mit einer Warnung.
+- Der Job läuft im Environment `hetzner-staging`, weil `production` nur `main` deployen darf. Er nutzt einen eigenen Deploy-Key für `blog-deploy`, der auf dem Server per `restrict,command="/usr/local/sbin/blog-staging-deploy"` festgelegt ist (`ops/hetzner/staging/deploy-forced-command.sh`). Der Key kann nur `deploy <sha> <version>` auslösen: Compose-Datei aus dem Repo zum selben Commit, SHA-gepinnte Images, GHCR-Token nur über stdin und in einem Wegwerf-Config-Verzeichnis, Rollback bei Fehlschlag. Secrets im Environment: `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_PORT`, `HETZNER_SSH_KEY`, `HETZNER_KNOWN_HOSTS`. Fehlen sie, überspringt der Schritt mit einer Warnung.
+- Einschränkung: `blog-deploy` ist in der Gruppe `docker` und damit faktisch root. Der erzwungene Befehl begrenzt, was ein gestohlener Staging-Key auslösen kann, nicht was der Benutzer selbst darf.
 
 Manuell aktualisieren:
 
