@@ -106,5 +106,16 @@ module.exports = [
         afterAll: 'readonly'
       }
     }
+  },
+  {
+    // page.evaluate callbacks run in the browser.
+    files: ['e2e/visual/**/*.js'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        window: 'readonly',
+        setTimeout: 'readonly'
+      }
+    }
   }
 ];
