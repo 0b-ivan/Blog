@@ -89,7 +89,7 @@
     }
 
     const script = document.createElement('script');
-    script.src = '/assets/knowledge-network.js?v=20261218-1';
+    script.src = '/assets/knowledge-network.js?v=20261218-2';
     script.defer = true;
     script.dataset.knowledgeNetwork = 'true';
     document.body.append(script);
