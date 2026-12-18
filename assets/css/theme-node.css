@@ -511,6 +511,13 @@ html[data-theme="node"] img[data-ascii-src] {
   background-color: #000 !important;
 }
 
+/* Dithered photos are small 1-bit PNGs: scale them up as hard dots, never
+   blurred into grey. */
+html[data-theme="node"] img[data-ascii-src],
+html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
+  image-rendering: pixelated;
+}
+
 html[data-theme="node"] .terminal-content img:not([src$=".svg"]),
 html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
   filter: grayscale(1);
@@ -542,19 +549,21 @@ html[data-theme="node"] img[data-ascii-frames].is-turning {
   }
 }
 
-/* Cover as an ASCII block at the top of the hero (text-first, never
-   behind text). */
+/* Cover as a dithered block at the top of the hero (text-first, never
+   behind text). Shown whole (contain) on black: cropping a wide photo into
+   a flat strip made the subject unrecognisable. */
 html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
   display: block !important;
   position: relative;
   inset: auto;
   z-index: 0;
-  height: clamp(9rem, 24vw, 16rem);
+  height: clamp(11rem, 34vw, 24rem);
   margin-bottom: 1rem;
   border-bottom: 1px solid #fff !important;
   background-image: var(--article-cover-ascii, none) !important;
-  background-position: var(--article-cover-focus, center);
-  background-size: cover;
+  background-position: center;
+  background-color: #000 !important;
+  background-size: contain;
   background-repeat: no-repeat;
   opacity: 1;
 }
