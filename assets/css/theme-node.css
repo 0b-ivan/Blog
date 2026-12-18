@@ -631,6 +631,8 @@ html[data-theme="node"] .terminal-content .footnotes,
 html[data-theme="node"] .terminal-content > p *:not(code),
 html[data-theme="node"] .terminal-content > ul *:not(code),
 html[data-theme="node"] .terminal-content > ol *:not(code),
+html[data-theme="node"] .terminal-content > .admonition > :not(.admonition-title):not(pre),
+html[data-theme="node"] .terminal-content > .admonition > p *:not(code),
 html[data-theme="node"] .legal-card p:not(.eyebrow),
 html[data-theme="node"] .legal-card li {
   font-family: var(--reading-font) !important;

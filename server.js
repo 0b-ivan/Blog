@@ -371,7 +371,7 @@ function transformWikiLinks(content, activeSlugs = []) {
   md.use(mdContainer, type, {
     render(tokens, idx) {
       const token = tokens[idx];
-      const titleText = token.info.slice(type.length).trim();
+      const titleText = token.info.trim().slice(type.length).trim();
       const title = titleText || type.charAt(0).toUpperCase() + type.slice(1);
 
       if (token.nesting === 1) {
