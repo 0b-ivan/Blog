@@ -377,10 +377,10 @@
         </div>
         <a class="knowledge-graph__network-link" href="/knowledge">Gesamtes Wissensnetz →</a>
         <div class="knowledge-graph__legend" aria-label="Legende">
-          <span><i style="--node-color:${COLORS.current}"></i>Dieser Artikel</span>
-          <span><i style="--node-color:${COLORS.article}"></i>Artikel</span>
-          <span><i style="--node-color:${COLORS.tag}"></i>Tag</span>
-          <span><i style="--node-color:${COLORS.category}"></i>Kategorie</span>
+          <span><i data-shape="current" style="--node-color:${COLORS.current}"></i>Dieser Artikel</span>
+          <span><i data-shape="article" style="--node-color:${COLORS.article}"></i>Artikel</span>
+          <span><i data-shape="tag" style="--node-color:${COLORS.tag}"></i>Tag</span>
+          <span><i data-shape="category" style="--node-color:${COLORS.category}"></i>Kategorie</span>
         </div>
       </div>
       <div class="knowledge-graph__canvas" role="img" aria-label="Interaktiver semantischer Wissensgraph zu diesem Artikel">
@@ -441,7 +441,10 @@
     return source === node.id || target === node.id;
   }
 
-  function drawNodeLabel(node, ctx, globalScale) {
+  const themeApi = () => globalThis.KernelTheme;
+  const isNodeTheme = () => Boolean(themeApi()?.isNode());
+
+  function drawNodeLabel(node, ctx, globalScale, force = false) {
     const fontSize = 11 / globalScale;
     const label = shortLabel(node.label, node.type === 'article' || node.type === 'current' ? 34 : 22);
     const radius = Math.sqrt(Number(node.val) || 1) * 2.35;
@@ -449,8 +452,11 @@
     ctx.font = `500 ${fontSize}px "IBM Plex Mono", monospace`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#30353b';
-    ctx.fillText(label, node.x + radius + (4 / globalScale), node.y);
+    const x = node.x + radius + (4 / globalScale);
+    const claim = themeApi()?.claimLabel;
+    if (claim && !claim(x, node.y, ctx.measureText(label).width, fontSize * 1.3, force, node)) return;
+    ctx.fillStyle = themeApi()?.ink('#30353b') || '#30353b';
+    ctx.fillText(label, x, node.y);
   }
 
   function nodeDescription(node) {
@@ -499,6 +505,11 @@
       return ids;
     }
 
+    globalThis.document.addEventListener('kn-themechange', () => {
+      graph.nodeCanvasObjectMode(graph.nodeCanvasObjectMode());
+      refreshGraphStyle();
+    });
+
     function refreshGraphStyle() {
       graph.nodeColor(graph.nodeColor());
       graph.nodeCanvasObject(graph.nodeCanvasObject());
@@ -538,6 +549,17 @@
       refreshGraphStyle();
     }
 
+    const linkColorFor = (link) => {
+      const focus = focusNode();
+      if (focus) {
+        return connectedTo(link, focus) ? 'rgba(0, 71, 62, 0.62)' : 'rgba(42, 48, 54, 0.025)';
+      }
+      if (link.type === 'semantic') {
+        return compact ? 'rgba(91, 156, 246, 0.14)' : 'rgba(91, 156, 246, 0.24)';
+      }
+      return link.current ? 'rgba(242, 145, 61, 0.24)' : 'rgba(42, 48, 54, 0.08)';
+    };
+
     const graph = window.ForceGraph()(canvas)
       .graphData(graphData)
       .width(Math.max(280, canvas.clientWidth))
@@ -554,8 +576,12 @@
         return node.color;
       })
       .nodeLabel(nodeDescription)
-      .nodeCanvasObjectMode(() => 'after')
+      .nodeCanvasObjectMode(() => (isNodeTheme() ? 'replace' : 'after'))
       .nodeCanvasObject((node, ctx, globalScale) => {
+        if (isNodeTheme()) {
+          const radius = Math.sqrt(Number(node.val) || 1) * graph.nodeRelSize();
+          themeApi().drawNode(node, ctx, globalScale, radius, graph.nodeColor()(node));
+        }
         const shouldLabel = node.type === 'current'
           || node === hoveredNode
           || node === selectedNode
@@ -563,18 +589,10 @@
             node.type !== 'article'
             && globalScale >= (compact ? 1.3 : 0.72)
           );
-        if (shouldLabel) drawNodeLabel(node, ctx, globalScale);
+        if (shouldLabel) drawNodeLabel(node, ctx, globalScale, node.type === 'current' || node === hoveredNode || node === selectedNode);
       })
-      .linkColor((link) => {
-        const focus = focusNode();
-        if (focus) {
-          return connectedTo(link, focus) ? 'rgba(0, 71, 62, 0.62)' : 'rgba(42, 48, 54, 0.025)';
-        }
-        if (link.type === 'semantic') {
-          return compact ? 'rgba(91, 156, 246, 0.14)' : 'rgba(91, 156, 246, 0.24)';
-        }
-        return link.current ? 'rgba(242, 145, 61, 0.24)' : 'rgba(42, 48, 54, 0.08)';
-      })
+      .linkColor((link) => (themeApi()?.link || ((color) => color))(linkColorFor(link)))
+      .onRenderFramePre(() => themeApi()?.resetLabels(graph.graphData().nodes, graph.nodeRelSize()))
       .linkWidth((link) => {
         const focus = focusNode();
         if (focus && connectedTo(link, focus)) return 2.2;

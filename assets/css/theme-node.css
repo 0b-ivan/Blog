@@ -11,15 +11,21 @@
 .theme-toggle {
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 0.4rem 0.7rem;
+  padding: 0.4rem 0.55rem;
   border: 1px solid currentColor;
   border-radius: 0;
   background: transparent;
   color: inherit;
-  font: 600 0.78rem/1 ui-monospace, Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 600 0.72rem/1 ui-monospace, Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   letter-spacing: 0.05em;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* Narrow headers (980px pages with Status link + search) overflowed with the
+   toggle; tighten the gaps a little instead of shrinking the target. */
+.site-header:has(.theme-toggle) {
+  gap: 1rem;
 }
 
 .theme-toggle:focus-visible {
@@ -27,9 +33,10 @@
   outline-offset: 3px;
 }
 
-/* Mobile header: logo and toggle on row one, full-width nav on row two,
-   so the toggle never eats the already narrow scrolling nav. */
-@media (max-width: 620px) {
+/* Up to small-laptop width: logo and toggle on row one, full-width nav on
+   row two, so the toggle never pushes the nav out of the header (it did
+   between 621 and 1100px) or eats the scrolling nav on phones. */
+@media (max-width: 1100px) {
   .site-header:has(.theme-toggle) {
     flex-wrap: wrap;
     row-gap: 0.35rem;
@@ -143,6 +150,11 @@ html[data-theme="node"] .glossary-tooltip,
 html[data-theme="node"] .reading-progress__toggle,
 html[data-theme="node"] dialog {
   background-color: #000 !important;
+}
+
+html[data-theme="node"] .skip-link {
+  background-color: #000 !important;
+  border: 2px solid #fff !important;
 }
 
 /* Lines instead of boxes */
@@ -262,9 +274,9 @@ html[data-theme="node"] .post-card a {
 html[data-theme="node"] .main-nav a[aria-current="page"],
 html[data-theme="node"] .topic.is-active,
 html[data-theme="node"] .tag-chip[aria-pressed="true"],
+html[data-theme="node"] button[aria-pressed="true"]:not(.terminal-dot),
 html[data-theme="node"] .tag-chip.is-active,
 html[data-theme="node"] [aria-selected="true"],
-html[data-theme="node"] .theme-toggle[aria-pressed="true"],
 html[data-theme="node"] ::selection {
   background-color: #fff !important;
   color: #000 !important;
@@ -318,7 +330,6 @@ html[data-theme="node"] :focus-visible {
   outline-offset: 3px !important;
 }
 
-html[data-theme="node"] .theme-toggle[aria-pressed="true"]:focus-visible,
 html[data-theme="node"] .main-nav a[aria-current="page"]:focus-visible {
   outline-offset: 3px !important;
 }
@@ -374,4 +385,150 @@ html[data-theme="node"] *::before,
 html[data-theme="node"] *::after {
   transition: none !important;
   scroll-behavior: auto !important;
+}
+
+/* "alle N Tags anzeigen": a real button with room around the label. */
+html[data-theme="node"] .topic-show-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 12px !important;
+}
+
+/* Graph legends: type by shape and fill, matching the canvas drawing in
+   theme.js (filled square = this article, filled circle = article,
+   hollow circle = tag, hollow square = category). */
+html[data-theme="node"] .knowledge-graph__legend i,
+html[data-theme="node"] .knowledge-network__legend i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fff !important;
+  border-radius: 50% !important;
+}
+
+html[data-theme="node"] i[data-shape="current"],
+html[data-theme="node"] i[data-shape="category"] {
+  border-radius: 0 !important;
+}
+
+html[data-theme="node"] i[data-shape="current"],
+html[data-theme="node"] i[data-shape="article"] {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .knowledge-graph__legend,
+html[data-theme="node"] .knowledge-network__legend {
+  font-size: 12px !important;
+}
+
+/* Publication heatmap: activity by size of a white square, not by shade. */
+html[data-theme="node"] .publication-heatmap rect {
+  fill: #000;
+  stroke: #fff;
+  stroke-width: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+html[data-theme="node"] .publication-heatmap .heat-1,
+html[data-theme="node"] .publication-heatmap .heat-2,
+html[data-theme="node"] .publication-heatmap .heat-3,
+html[data-theme="node"] .publication-heatmap .heat-4 {
+  fill: #fff;
+}
+
+html[data-theme="node"] .publication-heatmap .heat-1 { transform: scale(0.4); }
+html[data-theme="node"] .publication-heatmap .heat-2 { transform: scale(0.6); }
+html[data-theme="node"] .publication-heatmap .heat-3 { transform: scale(0.8); }
+
+html[data-theme="node"] .heatmap-legend i {
+  border: 1px solid #fff !important;
+}
+
+html[data-theme="node"] .heatmap-legend .heat-1,
+html[data-theme="node"] .heatmap-legend .heat-2,
+html[data-theme="node"] .heatmap-legend .heat-3,
+html[data-theme="node"] .heatmap-legend .heat-4 {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .heatmap-legend .heat-1 { transform: scale(0.4); }
+html[data-theme="node"] .heatmap-legend .heat-2 { transform: scale(0.6); }
+html[data-theme="node"] .heatmap-legend .heat-3 { transform: scale(0.8); }
+
+html[data-theme="node"] .radar-grid polygon,
+html[data-theme="node"] .radar-grid line {
+  stroke: #fff;
+  stroke-opacity: 0.35;
+}
+
+html[data-theme="node"] .radar-area {
+  fill: none;
+  stroke: #fff;
+}
+
+html[data-theme="node"] .category-radar text {
+  fill: #fff;
+}
+
+/* Article diagrams (SVG files, Mermaid): they are content with their own
+   palette. Rewriting every asset is out of scope, so NODE mode desaturates
+   them and pushes contrast (navy goes near-black, pastel lines near-white)
+   and frames them as a figure. Photos and screenshots keep their colour. */
+html[data-theme="node"] .terminal-content img[src$=".svg"],
+html[data-theme="node"] .terminal-content .mermaid svg {
+  filter: grayscale(1) contrast(1.35) brightness(1.05);
+}
+
+html[data-theme="node"] .terminal-content img[src$=".svg"] {
+  border: 1px solid #fff !important;
+  padding: 0.5rem;
+  background-color: #000 !important;
+}
+
+/* Pseudo-element text and fills that the universal rule does not reach. */
+html[data-theme="node"] body *::before,
+html[data-theme="node"] body *::after {
+  color: #fff !important;
+}
+
+html[data-theme="node"] .reading-progress__bubble-fill::before {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .article-metric[data-tooltip]::after {
+  background-color: #000 !important;
+  color: #fff !important;
+  border: 1px solid #fff !important;
+}
+
+/* Photos: ASCII-art twins are swapped in by theme.js. Photos without a twin
+   (new uploads before the render script ran) fall back to grayscale. */
+html[data-theme="node"] img[data-ascii-src] {
+  background-color: #000 !important;
+}
+
+html[data-theme="node"] .terminal-content img:not([src$=".svg"]),
+html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
+  filter: grayscale(1);
+}
+
+/* Cover as an ASCII block at the top of the hero (text-first, never
+   behind text). */
+html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
+  display: block !important;
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  height: clamp(9rem, 24vw, 16rem);
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #fff !important;
+  background-image: var(--article-cover-ascii, none) !important;
+  background-position: var(--article-cover-focus, center);
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 1;
 }

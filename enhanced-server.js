@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const legacy = require('./server');
 const { escapeHtml } = require('./lib/escape-html');
+const { sendNotFound } = require('./lib/not-found');
 
 const root = __dirname;
 const postsDir = process.env.POSTS_DIR || path.join(root, 'posts');
@@ -126,7 +127,7 @@ function addTagNavigationAssets(html) {
     output = output.replace('</head>', '    <link rel="stylesheet" href="/assets/css/tag-links.css" />\n  </head>');
   }
   if (!output.includes('/assets/tag-navigation.js')) {
-    output = output.replace('</body>', '    <script src="/assets/tag-navigation.js?v=20260921-2"></script>\n  </body>');
+    output = output.replace('</body>', '    <script src="/assets/tag-navigation.js?v=20261218-1"></script>\n  </body>');
   }
   return output;
 }
@@ -217,9 +218,6 @@ function pageShell(title, body) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(title)} | Kernel Notes</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/assets/css/typewriter.css" data-kernel-typewriter />
     <link rel="stylesheet" href="/assets/css/history.css" />
@@ -315,7 +313,7 @@ function registerRoutes(app) {
       const posts = await legacy.readPosts(postsDir);
       const matchingPosts = filterPostsByTag(posts, req.params.tag);
       if (!matchingPosts.length) {
-        res.status(404).send('Tag not found');
+        sendNotFound(req, res);
         return;
       }
       const tag = canonicalTag(matchingPosts, req.params.tag);
@@ -340,7 +338,7 @@ function registerRoutes(app) {
       const archivedPosts = await legacy.readPosts(archiveDir);
       const post = legacy.resolvePostBySlug(archivedPosts, req.params.slug);
       if (!post) {
-        res.status(404).send('Archived post not found');
+        sendNotFound(req, res);
         return;
       }
 
