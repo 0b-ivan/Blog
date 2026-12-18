@@ -523,32 +523,6 @@ html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
   filter: grayscale(1);
 }
 
-/* Turntable photo (data-ascii-frames): the ASCII render is a vertical strip
-   of square views, frame 0 = front. Standing still it shows the front; on
-   hover, focus or tap theme.js adds .is-turning for one slow 360° turn.
-   object-position must stay without !important, or the animation loses. */
-html[data-theme="node"] img[data-ascii-frames] {
-  aspect-ratio: 1 / 1;
-  height: auto;
-  object-fit: cover !important;
-  object-position: 50% 0;
-}
-
-html[data-theme="node"] img[data-ascii-frames].is-turning {
-  animation: kn-turn 7.2s steps(9, jump-none) 1 both !important;
-}
-
-@keyframes kn-turn {
-  from { object-position: 50% 0; }
-  to { object-position: 50% 100%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme="node"] img[data-ascii-frames].is-turning {
-    animation: none !important;
-  }
-}
-
 /* Cover as a dithered block at the top of the hero (text-first, never
    behind text). Shown whole (contain) on black: cropping a wide photo into
    a flat strip made the subject unrecognisable. */
