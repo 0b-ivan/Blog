@@ -69,33 +69,47 @@ describe('page-wide a11y basics', () => {
   });
 });
 
-describe('ASCII-art twins for the NODE mode', () => {
-  const { asciiTwinFor, addAsciiSources } = require('../lib/ascii-art');
+describe('ASCII-art photos for the NODE mode', () => {
+  const { asciiUrlFor, addAsciiSources, normalizePhotoPath } = require('../lib/ascii-art');
   const { articleCoverStyle } = require('../lib/post-cover');
+  const { renderAsciiSvg } = require('../lib/ascii-art-render');
 
-  it('maps photos to committed twins and ignores everything else', () => {
-    expect(asciiTwinFor('/assets/profile-obivan.PNG')).toBe('/assets/profile-obivan.ascii.svg');
-    expect(asciiTwinFor('assets/profile-obivan.PNG')).toBe('/assets/profile-obivan.ascii.svg');
-    expect(asciiTwinFor('/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg')).toBe('/assets/posts/pokemon-oop/01-pokemon-cartridges.ascii.svg');
-    expect(asciiTwinFor('/assets/posts/dependabot/02-alerts.svg')).toBe('');
-    expect(asciiTwinFor('/assets/posts/../../etc/passwd.png')).toBe('');
-    expect(asciiTwinFor('https://example.com/a.jpg')).toBe('');
+  it('maps existing photos to the on-demand renderer and ignores everything else', () => {
+    expect(asciiUrlFor('/assets/profile-obivan.PNG')).toBe('/ascii/assets/profile-obivan.PNG');
+    expect(asciiUrlFor('assets/profile-obivan.PNG')).toBe('/ascii/assets/profile-obivan.PNG');
+    expect(asciiUrlFor('/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg')).toBe('/ascii/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg');
+    expect(asciiUrlFor('/assets/posts/pokemon-oop/does-not-exist.jpg')).toBe('');
+    expect(asciiUrlFor('/assets/posts/dependabot/02-alerts.svg')).toBe('');
+    expect(normalizePhotoPath('/assets/posts/../../etc/passwd.png')).toBeNull();
+    expect(asciiUrlFor('https://example.com/a.jpg')).toBe('');
   });
 
   it('adds data-ascii-src without touching the original src', () => {
     const html = addAsciiSources('<img src="/assets/profile-obivan.PNG" alt="Ivan">');
-    expect(html).toBe('<img data-ascii-src="/assets/profile-obivan.ascii.svg" src="/assets/profile-obivan.PNG" alt="Ivan">');
+    expect(html).toBe('<img data-ascii-src="/ascii/assets/profile-obivan.PNG" src="/assets/profile-obivan.PNG" alt="Ivan">');
     expect(addAsciiSources(html)).toBe(html);
   });
 
-  it('exposes the cover twin as a CSS variable', () => {
+  it('exposes the cover render as a CSS variable', () => {
     const style = articleCoverStyle({ coverImage: '/assets/covers/2026-12-17-notification-service-fortran-homelab.png' });
-    expect(style).toContain('--article-cover-ascii: url(/assets/covers/2026-12-17-notification-service-fortran-homelab.ascii.svg)');
+    expect(style).toContain('--article-cover-ascii: url(/ascii/assets/covers/2026-12-17-notification-service-fortran-homelab.png)');
   });
 
-  it('ships monochrome twins only', () => {
-    const svg = fs.readFileSync(path.join(root, 'assets/profile-obivan.ascii.svg'), 'utf8');
-    const colours = svg.match(/#[0-9a-f]{3,8}\b/gi) || [];
-    expect(colours.every((c) => /^#(?:000|fff)$/i.test(c))).toBe(true);
+  it('renders a monochrome SVG from a real photo in pure JS', () => {
+    const svg = renderAsciiSvg(fs.readFileSync(path.join(root, 'assets/profile-obivan.PNG')), 'png', 60);
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect((svg.match(/#[0-9a-f]{3,8}\b/gi) || []).every((c) => /^#(?:000|fff)$/i.test(c))).toBe(true);
+    expect(svg.match(/<text /g).length).toBeGreaterThan(20);
   });
+
+  it('serves renders from content directories and rejects other paths', async () => {
+    const app = createApp();
+    const ok = await request(app).get('/ascii/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg');
+    expect(ok.status).toBe(200);
+    expect(ok.headers['content-type']).toMatch(/image\/svg\+xml/);
+    expect(ok.headers['cache-control']).toMatch(/max-age=/);
+    expect((await request(app).get('/ascii/assets/posts/pokemon-oop/missing.jpg')).status).toBe(404);
+    expect((await request(app).get('/ascii/server.js')).status).toBe(404);
+    expect((await request(app).get('/ascii/assets/../package.json')).status).toBe(404);
+  }, 30000);
 });
