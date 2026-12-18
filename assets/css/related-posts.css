@@ -6,7 +6,7 @@
 
 .related-posts h2 {
   margin-top: 0.35rem;
-  font-size: clamp(1.35rem, 2.8vw, 2rem);
+  font-size: var(--h2-size);
 }
 
 .related-post-grid {

@@ -56,7 +56,11 @@ const BLOCKED_PATHS = [
   /^\/archive\/.*\.md$/
 ];
 
+// One footer for every view: the same links in the same order, whatever the
+// page template brought along (Startseite, relative impressum.html, ...).
 const FOOTER_META_LINKS = [
+  '<a href="/archive">Archiv</a>',
+  '<a href="/rss.xml">RSS</a>',
   '<a href="/about">About</a>',
   '<a href="/datenschutz">Datenschutz</a>',
   '<a href="/impressum">Impressum</a>'
@@ -213,8 +217,8 @@ function moveMetaNavigationToFooter(html) {
       if (/class="[^"]*\bfooter-links\b[^"]*"/i.test(cleanedFooter)) {
         const withMetaLinks = cleanedFooter.replace(
           /(<div\b[^>]*class="[^"]*\bfooter-links\b[^"]*"[^>]*>)([\s\S]*?)(<\/div>)/i,
-          (_linksMatch, linksOpeningTag, links, linksClosingTag) =>
-            `${linksOpeningTag}${links.trimEnd()}\n        ${FOOTER_META_LINKS}\n      ${linksClosingTag}`
+          (_linksMatch, linksOpeningTag, _links, linksClosingTag) =>
+            `${linksOpeningTag}\n        ${FOOTER_META_LINKS}\n      ${linksClosingTag}`
         );
         return `${openingTag}${withMetaLinks}${closingTag}`;
       }

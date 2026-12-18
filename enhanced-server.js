@@ -274,14 +274,14 @@ async function renderArchiveIndex() {
     </article>`;
   }));
 
-  return pageShell('Archiv', `<section class="history-panel"><p class="eyebrow">Archiv</p><h1>Archivierte Artikel</h1><p>Diese Beiträge sind nicht mehr in der normalen Artikelliste, bleiben aber dauerhaft lesbar.</p><div class="archive-grid">${cards.join('')}</div></section>`);
+  return pageShell('Archiv', `<section class="history-panel"><p class="eyebrow">Archiv</p><h1>Archivierte Artikel</h1><p>Diese Beiträge sind nicht mehr in der normalen Artikelliste, bleiben aber dauerhaft lesbar.</p><h2 class="visually-hidden">Archivierte Artikel</h2><div class="archive-grid">${cards.join('')}</div></section>`);
 }
 
 function renderTagIndex(tag, posts) {
   const cards = posts.map((post) => collectionCard(post, `/posts/${post.slug}`)).join('');
   return pageShell(
     `Tag: ${tag}`,
-    `<section class="history-panel tag-results"><p class="eyebrow">Tag</p><h1>${escapeHtml(tag)}</h1><p>${posts.length} ${posts.length === 1 ? 'Artikel' : 'Artikel'} mit diesem Tag.</p><div class="archive-grid">${cards}</div></section>`
+    `<section class="history-panel tag-results"><p class="eyebrow">Tag</p><h1>${escapeHtml(tag)}</h1><p>${posts.length} ${posts.length === 1 ? 'Artikel' : 'Artikel'} mit diesem Tag.</p><h2 class="visually-hidden">Artikel mit Tag ${escapeHtml(tag)}</h2><div class="archive-grid">${cards}</div></section>`
   );
 }
 
