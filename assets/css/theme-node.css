@@ -620,3 +620,18 @@ html[data-theme="node"] .knowledge-graph__chrome-dot.is-yellow,
 html[data-theme="node"] .knowledge-network__chrome .is-yellow {
   background: #fff !important;
 }
+
+/* Reading font in NODE too: only running text, everything else stays mono. */
+html[data-theme="node"] .terminal-content > p,
+html[data-theme="node"] .terminal-content > ul,
+html[data-theme="node"] .terminal-content > ol,
+html[data-theme="node"] .terminal-content > blockquote,
+html[data-theme="node"] .terminal-content > .admonition,
+html[data-theme="node"] .terminal-content .footnotes,
+html[data-theme="node"] .terminal-content > p *:not(code),
+html[data-theme="node"] .terminal-content > ul *:not(code),
+html[data-theme="node"] .terminal-content > ol *:not(code),
+html[data-theme="node"] .legal-card p,
+html[data-theme="node"] .legal-card li {
+  font-family: var(--reading-font) !important;
+}

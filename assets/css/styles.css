@@ -156,6 +156,30 @@ body {
   background: #ffd6a8;
 }
 
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-latin-400-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+}
+
 :root {
   /* Ein Seitencontainer für alle Views: Header, Inhalt und Footer fluchten. */
   --page-width: 980px;
@@ -1362,4 +1386,37 @@ html.js .reveal:not(.in) {
 .legal-card p,
 .legal-card li {
   max-width: 70ch;
+}
+
+/* Reading font: long-form text in a proportional face (same Plex family as
+   the mono UI); headings, code, meta and UI stay monospace. */
+:root {
+  --reading-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.terminal-content > p,
+.terminal-content > ul,
+.terminal-content > ol,
+.terminal-content > blockquote,
+.terminal-content > .admonition,
+.terminal-content .footnotes,
+.legal-card p,
+.legal-card li,
+.terminal-content > p *:not(code),
+.terminal-content > ul *:not(code),
+.terminal-content > ol *:not(code) {
+  /* !important: typewriter.css forces its mono face on body * */
+  font-family: var(--reading-font) !important;
+  font-size: 1.08rem;
+  line-height: 1.7;
+}
+
+.terminal-content > p code,
+.terminal-content > ul code,
+.terminal-content > ol code,
+.terminal-content > blockquote code,
+.terminal-content > .admonition code,
+.legal-card code {
+  font-family: "IBM Plex Mono", monospace !important;
+  font-size: 0.92em;
 }
