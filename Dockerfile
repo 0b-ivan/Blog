@@ -36,6 +36,18 @@ RUN FILE_VERSION="$(tr -d '[:space:]' < VERSION)" && \
 		RELEASE_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" && \
 		printf '{"version":"%s","name":"%s","release":"%s"}\n' "$VERSION" "$RELEASE_NAME" "$RELEASE_DATE" > /app/build-info.json
 
+# Software-only static files. Article content (posts, covers, article images,
+# snippets, history, archive) is deliberately NOT part of this image: it is
+# delivered by the kernel-notes-content artifact so the same blog image can run
+# in staging and production. The empty mount points keep the image runnable
+# on its own.
+FROM debian:bookworm-slim AS app-static
+WORKDIR /static
+COPY assets ./assets
+RUN rm -rf assets/posts assets/covers assets/css/article-covers.css \
+  && mkdir -p assets/posts assets/covers posts snippets \
+  && : > assets/css/article-covers.css
+
 FROM gcr.io/distroless/nodejs22-debian13:nonroot
 
 WORKDIR /app
@@ -46,17 +58,16 @@ COPY --from=cover-fonts /usr/share/fonts/truetype/dejavu /usr/share/fonts/truety
 COPY --from=cover-fonts /usr/share/fonts/opentype/noto /usr/share/fonts/opentype/noto
 COPY index.html about.html grep.html sources.html status.html analytics.html impressum.html datenschutz.html script.js ./
 COPY styles.css image-viewer.css ./
-COPY assets ./assets
+COPY --from=app-static /static/assets ./assets
+COPY --from=app-static /static/posts ./posts
+COPY --from=app-static /static/snippets ./snippets
 COPY config ./config
 COPY lib ./lib
 COPY app.js server.js enhanced-server.js privacy-server.js seo-server.js staging-server.js analytics-server.js ./
 
-# Current article content remains in the image as a bootstrap/fallback.
-# Production mounts persistent volumes over these paths.
-COPY posts ./posts
-COPY snippets ./snippets
-COPY archive /content/archive
-COPY post-history /content/post-history
+# Archive and post history are content too; they are mounted at runtime.
+COPY --from=app-static /static/posts /content/archive
+COPY --from=app-static /static/posts /content/post-history
 
 ENV ARCHIVE_DIR=/content/archive
 ENV POST_HISTORY_DIR=/content/post-history

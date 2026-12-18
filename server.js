@@ -1,5 +1,6 @@
 const { resolveSnippets, installSnippetRenderer } = require('./lib/snippets');
 const { installHtmlResponder } = require('./lib/html-response');
+const { buildInfoHandler } = require('./lib/build-info');
 const express = require('express');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -1143,6 +1144,15 @@ function registerRoutes(app, options = {}) {
     });
   }
 
+  // Hosts that cannot mount a single file (Docker volumes on Hetzner) deliver the
+  // generated cover stylesheet from another location.
+  app.get('/assets/css/article-covers.css', (req, res, next) => {
+    const override = process.env.ARTICLE_COVERS_CSS;
+    if (!override) return next();
+    res.type('text/css').sendFile(path.resolve(override), (error) => {
+      if (error) next();
+    });
+  });
   app.use('/assets', express.static(path.join(root, 'assets')));
   app.get('/snippets/manifest.json', async (_req, res) => {
     try {
@@ -1153,6 +1163,7 @@ function registerRoutes(app, options = {}) {
       res.status(500).json({ message: 'Could not load snippet manifest' });
     }
   });
+  app.get('/build-info.json', buildInfoHandler(root));
   const serveRoot = express.static(root, { extensions: ['html'] });
   app.use((req, res, next) => (isPublicRootPath(req.path) ? serveRoot(req, res, next) : next()));
 

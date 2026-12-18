@@ -9,22 +9,6 @@ function read(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-function outputValue(workflow, key, source) {
-  const prefix = `echo "${key}=`;
-  const line = workflow.split(/\r?\n/).find((candidate) => candidate.includes(prefix));
-  if (!line) {
-    throw new Error(`${source}: missing ${key} output`);
-  }
-
-  const start = line.indexOf(prefix) + prefix.length;
-  const end = line.indexOf('"', start);
-  if (end === -1) {
-    throw new Error(`${source}: malformed ${key} output`);
-  }
-
-  return line.slice(start, end);
-}
-
 function expect(condition, message) {
   if (!condition) {
     throw new Error(message);
@@ -34,20 +18,19 @@ function expect(condition, message) {
 const hetzner = read(hetznerPath);
 const k3s = read(k3sPath);
 
-// Build once, deploy everywhere: K3s builds immutable <sha> images and pins
-// them on production-gitops. Hetzner must deploy those pins and never build
-// or push images of its own.
-for (const [key, imageName] of [
-  ['blog_image', 'blog'],
-  ['search_image', 'search'],
-  ['pdf_image', 'pdf']
-]) {
-  const k3sTag = outputValue(k3s, key, 'cd-k8s-production.yml');
+// Build once, promote: cd-staging.yml builds the software images, the release PR
+// pins them in the production kustomization, and K3s production only publishes
+// those pins. Neither K3s production nor Hetzner may build software images.
+for (const dockerfile of ['Dockerfile', 'Dockerfile.search', 'Dockerfile.pdf', 'Dockerfile.status']) {
   expect(
-    k3sTag.endsWith(':${{ github.sha }}'),
-    `K3s ${imageName} image must keep the raw immutable commit SHA tag: ${k3sTag}`
+    !k3s.includes(`file: ./${dockerfile}\n`),
+    `K3s production must promote the staging-verified image, not build ${dockerfile}`
   );
 }
+expect(
+  k3s.includes('# promoted-release: v'),
+  'K3s production must refuse image pins that the release workflow did not promote'
+);
 
 expect(
   !hetzner.includes('docker/build-push-action'),
@@ -71,4 +54,4 @@ expect(
   'K3s production must not expose commit metadata as the product version'
 );
 
-console.log('Production images: K3s builds <sha>, Hetzner deploys the same pinned images.');
+console.log('Production images: staging builds <sha>, K3s promotes and Hetzner deploys the same pinned images.');

@@ -115,6 +115,13 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          # Version, release name and release date belong to the environment,
+          # not to the image. Overlays generate blog-build-info; without it the
+          # values baked into build-info.json are served.
+          envFrom:
+            - configMapRef:
+                name: blog-build-info
+                optional: true
           env:
             - name: ARCHIVE_DIR
               value: /content/archive
