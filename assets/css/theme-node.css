@@ -586,3 +586,37 @@ html[data-theme="node"] .site-header {
   margin-inline: 0 !important;
   border-radius: 0 !important;
 }
+
+/* Article end: the download menu is an opaque layer above what follows. */
+html[data-theme="node"] .article-download__menu {
+  background-color: #000 !important;
+  border: 1px solid #fff !important;
+  z-index: 40 !important;
+}
+
+/* Meta (counters + tags) and feedback read as one block, not two boxes. */
+html[data-theme="node"] .article-post-meta {
+  margin-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+html[data-theme="node"] .article-post-meta + .article-engagement {
+  margin-top: 0 !important;
+  border-top: 1px dashed #fff !important;
+}
+
+/* Window chrome of the graphs: the same hollow squares as the article
+   terminal instead of invisible colour dots that left the title indented. */
+html[data-theme="node"] .knowledge-graph__chrome-dot,
+html[data-theme="node"] .knowledge-network__chrome span {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #fff !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+
+html[data-theme="node"] .knowledge-graph__chrome-dot.is-yellow,
+html[data-theme="node"] .knowledge-network__chrome .is-yellow {
+  background: #fff !important;
+}

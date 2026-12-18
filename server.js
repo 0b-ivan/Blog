@@ -887,7 +887,7 @@ function renderPostPage(post, relatedPosts = []) {
         <aside class="article-post-meta" aria-label="Artikelinformationen und Tags">
           <div class="article-metrics" aria-label="Artikelinformationen">
             <span class="article-metric" tabindex="0" data-tooltip="Aufrufe – wie oft dieser Artikel geöffnet wurde." aria-label="Aufrufe: Anzahl der Seitenaufrufe dieses Artikels.">
-              <span class="article-metric__icon" aria-hidden="true">👁</span>
+              <span class="article-metric__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></span>
               <strong data-article-metric="views">–</strong>
             </span>
             <span class="article-metric" tabindex="0" data-tooltip="Likes – wie viele Leser diesen Artikel hilfreich fanden." aria-label="Likes: Anzahl der Likes für diesen Artikel.">
@@ -903,7 +903,7 @@ function renderPostPage(post, relatedPosts = []) {
           <div class="article-engagement__actions">
             <button class="article-action article-action--primary article-like" type="button" data-article-like aria-pressed="false">
               <span class="article-action__icon" data-like-icon aria-hidden="true">♡</span>
-              <span><span data-like-label>Gefällt mir</span> · <strong data-article-metric="likes">–</strong></span>
+              <span data-like-label>Gefällt mir</span>
             </button>
             <details class="article-download">
               <summary class="article-action article-download__summary">

@@ -730,8 +730,14 @@
 
   event({ type: 'article_view' });
   window.setTimeout(() => {
+    // No counters at all beat a row of dashes when analytics is down.
+    const metricsBox = document.querySelector('.article-metrics');
     void request(`/api/analytics/article/${encodeURIComponent(slug)}`)
-      .then((metrics) => { if (metrics) render(metrics); });
+      .catch(() => null)
+      .then((metrics) => {
+        if (metrics) render(metrics);
+        else if (metricsBox) metricsBox.hidden = true;
+      });
   }, 150);
   checkScroll();
 })();
