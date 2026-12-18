@@ -1341,3 +1341,10 @@ html.js .reveal:not(.in) {
   border-width: 0 0 1px;
   border-radius: 0;
 }
+
+/* Images carry intrinsic width/height (lib/image-dimensions.js) so their box
+   is reserved before load; keep them scaling with their container. Zero
+   specificity: any component rule with an explicit height still wins. */
+:where(img[width][height]) {
+  height: auto;
+}
