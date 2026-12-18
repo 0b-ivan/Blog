@@ -1148,3 +1148,27 @@
     animation: none;
   }
 }
+
+.article-metrics[hidden] {
+  display: none !important;
+}
+
+/* One row of actions: like, download, share side by side (wrap on phones). */
+.article-engagement__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.article-engagement__actions > .article-action,
+.article-engagement__actions > .article-download {
+  flex: 0 0 auto;
+}
+
+.article-action--share {
+  min-height: 44px;
+}
+
+.article-metric__icon svg {
+  display: block;
+}
