@@ -1430,3 +1430,66 @@ html.js .reveal:not(.in) {
   background: none;
   box-shadow: none;
 }
+
+/* "Wissen" group in the main nav */
+.nav-group {
+  position: relative;
+}
+
+.nav-group__toggle {
+  padding: 0.48rem 0.65rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-group__toggle::after {
+  margin-left: 0.35rem;
+  content: "▾";
+  font-size: 0.8em;
+}
+
+.nav-group__toggle:hover,
+.nav-group.is-current > .nav-group__toggle {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.nav-group__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 30;
+  display: none;
+  min-width: 12rem;
+  padding: 0.35rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-group.is-open > .nav-group__menu {
+  display: grid;
+}
+
+.nav-group__menu a {
+  display: block;
+}
+
+/* Wrapped nav (tablets, phones): no hidden entries, the links sit inline. */
+@media (max-width: 1100px) {
+  .nav-group__toggle {
+    display: none;
+  }
+
+  .nav-group,
+  .nav-group__menu {
+    display: contents;
+  }
+}
