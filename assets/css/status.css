@@ -1,5 +1,5 @@
 .status-main {
-  width: min(100% - 2rem, 980px);
+  width: min(var(--page-width, 980px), 92vw);
   margin: 0 auto;
   padding: 7.5rem 0 4rem;
 }
@@ -130,7 +130,6 @@
 
 @media (max-width: 620px) {
   .status-main {
-    width: min(100% - 1.25rem, 980px);
     padding-top: 6.5rem;
   }
 
