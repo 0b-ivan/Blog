@@ -70,15 +70,27 @@ describe('page-wide a11y basics', () => {
 });
 
 describe('ASCII-art photos for the NODE mode', () => {
-  const { asciiUrlFor, addAsciiSources, normalizePhotoPath } = require('../lib/ascii-art');
+  const express = require('express');
+  const { asciiUrlFor, addAsciiSources, normalizePhotoPath, registerRoutes } = require('../lib/ascii-art');
   const { articleCoverStyle } = require('../lib/post-cover');
   const { renderAsciiSvg } = require('../lib/ascii-art-render');
+
+  // Artikel-Assets und Cover sind Content und fehlen in einem Software-Release.
+  // Die Tests nutzen deshalb ein eigenes Asset-Verzeichnis statt echter Artikel;
+  // das Profilfoto ist Software und liegt immer im Repo.
+  const profilePhoto = fs.readFileSync(path.join(root, 'assets/profile-obivan.PNG'));
+  const fixtureRoot = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ascii-art-'));
+  for (const photo of ['assets/posts/example-post/01-photo.png', 'assets/covers/example-post.png']) {
+    fs.mkdirSync(path.join(fixtureRoot, path.dirname(photo)), { recursive: true });
+    fs.writeFileSync(path.join(fixtureRoot, photo), profilePhoto);
+  }
+  afterAll(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
 
   it('maps existing photos to the on-demand renderer and ignores everything else', () => {
     expect(asciiUrlFor('/assets/profile-obivan.PNG')).toBe('/ascii/assets/profile-obivan.PNG');
     expect(asciiUrlFor('assets/profile-obivan.PNG')).toBe('/ascii/assets/profile-obivan.PNG');
-    expect(asciiUrlFor('/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg')).toBe('/ascii/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg');
-    expect(asciiUrlFor('/assets/posts/pokemon-oop/does-not-exist.jpg')).toBe('');
+    expect(asciiUrlFor('/assets/posts/example-post/01-photo.png', fixtureRoot)).toBe('/ascii/assets/posts/example-post/01-photo.png');
+    expect(asciiUrlFor('/assets/posts/example-post/02-missing.jpg', fixtureRoot)).toBe('');
     expect(asciiUrlFor('/assets/posts/dependabot/02-alerts.svg')).toBe('');
     expect(normalizePhotoPath('/assets/posts/../../etc/passwd.png')).toBeNull();
     expect(asciiUrlFor('https://example.com/a.jpg')).toBe('');
@@ -91,25 +103,32 @@ describe('ASCII-art photos for the NODE mode', () => {
   });
 
   it('exposes the cover render as a CSS variable', () => {
-    const style = articleCoverStyle({ coverImage: '/assets/covers/2026-12-17-notification-service-fortran-homelab.png' });
-    expect(style).toContain('--article-cover-ascii: url(/ascii/assets/covers/2026-12-17-notification-service-fortran-homelab.png)');
+    const style = articleCoverStyle({ coverImage: '/assets/covers/example-post.png' }, { assetRoot: fixtureRoot });
+    expect(style).toContain('--article-cover-ascii: url(/ascii/assets/covers/example-post.png)');
+    const plain = articleCoverStyle({ coverImage: '/assets/covers/no-photo.png' }, { assetRoot: fixtureRoot });
+    expect(plain).not.toContain('--article-cover-ascii');
   });
 
   it('renders a monochrome SVG from a real photo in pure JS', () => {
-    const svg = renderAsciiSvg(fs.readFileSync(path.join(root, 'assets/profile-obivan.PNG')), 'png', 60);
+    const svg = renderAsciiSvg(profilePhoto, 'png', 60);
     expect(svg.startsWith('<svg')).toBe(true);
     expect((svg.match(/#[0-9a-f]{3,8}\b/gi) || []).every((c) => /^#(?:000|fff)$/i.test(c))).toBe(true);
     expect(svg.match(/<text /g).length).toBeGreaterThan(20);
   });
 
   it('serves renders from content directories and rejects other paths', async () => {
-    const app = createApp();
-    const ok = await request(app).get('/ascii/assets/posts/pokemon-oop/01-pokemon-cartridges.jpg');
+    const app = registerRoutes(express(), { root: fixtureRoot });
+    const ok = await request(app).get('/ascii/assets/posts/example-post/01-photo.png');
     expect(ok.status).toBe(200);
     expect(ok.headers['content-type']).toMatch(/image\/svg\+xml/);
     expect(ok.headers['cache-control']).toMatch(/max-age=/);
-    expect((await request(app).get('/ascii/assets/posts/pokemon-oop/missing.jpg')).status).toBe(404);
+    expect((await request(app).get('/ascii/assets/posts/example-post/missing.jpg')).status).toBe(404);
     expect((await request(app).get('/ascii/server.js')).status).toBe(404);
     expect((await request(app).get('/ascii/assets/../package.json')).status).toBe(404);
+  }, 30000);
+
+  it('wires the renderer into the app', async () => {
+    const res = await request(createApp()).get('/ascii/assets/profile-obivan.PNG');
+    expect(res.status).toBe(200);
   }, 30000);
 });
