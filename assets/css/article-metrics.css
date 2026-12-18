@@ -137,7 +137,7 @@
   margin: 0;
   color: #fbfdfd;
   font-family: "IBM Plex Mono", monospace;
-  font-size: clamp(1.9rem, 5.4vw, 3.35rem);
+  font-size: var(--h1-size, clamp(1.9rem, 5.4vw, 3.35rem));
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.035em;
