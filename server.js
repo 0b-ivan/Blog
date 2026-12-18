@@ -313,6 +313,15 @@ const md = new MarkdownIt({
 installSnippetRenderer(md);
 installArticleImageSizing(md);
 md.use(mdFootnote);
+
+// Emoji in running text: wrapped so the NODE dark mode can render them
+// monochrome (colour glyphs ignore `color`). Text tokens only, never code.
+const EMOJI_PATTERN = /(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*|\p{Regional_Indicator}{2})/gu;
+const defaultTextRule = md.renderer.rules.text
+  || ((tokens, idx) => md.utils.escapeHtml(tokens[idx].content));
+md.renderer.rules.text = (tokens, idx, options, env, self) => (
+  defaultTextRule(tokens, idx, options, env, self).replace(EMOJI_PATTERN, (emoji) => `<span class="emoji">${emoji}</span>`)
+);
 md.use(mdAbbr);
 
 const defaultAbbrOpenRule = md.renderer.rules.abbr_open
@@ -738,7 +747,7 @@ function renderRelatedPosts(relatedPosts) {
       const title = md.utils.escapeHtml(String(relatedPost.title || relatedPost.slug));
       const excerpt = md.utils.escapeHtml(String(relatedPost.excerpt || ''));
       const category = md.utils.escapeHtml(String(relatedPost.category || 'IT'));
-      const date = md.utils.escapeHtml(String(relatedPost.date || ''));
+      const date = md.utils.escapeHtml(formatPostDate(relatedPost.date));
       const tags = normalizeTags(relatedPost.tags)
         .slice(0, MAX_VISIBLE_TAGS)
         .map((tag) => `<span class="tag-chip">${md.utils.escapeHtml(tag)}</span>`)
