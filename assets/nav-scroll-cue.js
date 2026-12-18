@@ -13,6 +13,33 @@
     [/^\/status(\/|$)/, '/status']
   ];
 
+  // "Wissen" disclosure: toggles its menu, closes on Escape, outside click
+  // and when focus leaves; shows as current when one of its pages is open.
+  const setupGroups = (nav) => {
+    nav.querySelectorAll('[data-nav-group]').forEach((group) => {
+      const toggle = group.querySelector('.nav-group__toggle');
+      if (!toggle) return;
+      const setOpen = (open) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        group.classList.toggle('is-open', open);
+      };
+      group.classList.toggle('is-current', Boolean(group.querySelector('a[aria-current="page"]')));
+      toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+      group.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && group.classList.contains('is-open')) {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+      group.addEventListener('focusout', (event) => {
+        if (!group.contains(event.relatedTarget)) setOpen(false);
+      });
+      globalThis.document.addEventListener('click', (event) => {
+        if (!group.contains(event.target)) setOpen(false);
+      });
+    });
+  };
+
   const markCurrent = (nav) => {
     const path = globalThis.location.pathname;
     const match = SECTIONS.find(([pattern]) => pattern.test(path));
@@ -30,6 +57,7 @@
     if (!nav) return;
 
     markCurrent(nav);
+    setupGroups(nav);
 
     let interacted = false;
 

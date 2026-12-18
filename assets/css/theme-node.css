@@ -133,8 +133,6 @@ html[data-theme="node"] .article-hero::before,
 html[data-theme="node"] .article-hero::after,
 html[data-theme="node"] .article-hero__prompt,
 html[data-theme="node"] .article-hero__credit,
-html[data-theme="node"] .reading-progress__bubble-gloss,
-html[data-theme="node"] .reading-progress__rive,
 html[data-theme="node"] .logo::before {
   display: none !important;
 }
@@ -147,7 +145,6 @@ html[data-theme="node"] .kernel-grep-overlay__panel,
 html[data-theme="node"] [role="dialog"],
 html[data-theme="node"] [role="tooltip"],
 html[data-theme="node"] .glossary-tooltip,
-html[data-theme="node"] .reading-progress__toggle,
 html[data-theme="node"] dialog {
   background-color: #000 !important;
 }
@@ -400,12 +397,6 @@ html[data-theme="node"] .article-meta__icon {
   fill: none !important;
 }
 
-/* Reading progress: fraction as text, bar as solid white */
-html[data-theme="node"] .reading-progress__bar,
-html[data-theme="node"] .reading-progress__bubble-fill {
-  background-color: #fff !important;
-}
-
 /* Stillness: content is visible without JS, no reveal motion */
 html[data-theme="node"] .reveal {
   opacity: 1 !important;
@@ -527,10 +518,6 @@ html[data-theme="node"] body *::after {
   color: #fff !important;
 }
 
-html[data-theme="node"] .reading-progress__bubble-fill::before {
-  background-color: #fff !important;
-}
-
 html[data-theme="node"] .article-metric[data-tooltip]::after {
   background-color: #000 !important;
   color: #fff !important;
@@ -556,27 +543,23 @@ html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
 }
 
 /* Cover as a dithered block at the top of the hero (text-first, never
-   behind text). Shown whole (contain) on black: cropping a wide photo into
-   a flat strip made the subject unrecognisable. */
+   behind text). Rendered server-side as a 16:9 crop at half the column
+   width, so it fills the hero edge to edge with crisp 2x2 dots. */
 html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
   display: block !important;
   position: relative;
   inset: auto;
   z-index: 0;
-  height: clamp(11rem, 34vw, 24rem);
+  height: auto;
+  aspect-ratio: 16 / 9;
   margin-bottom: 1rem;
   border-bottom: 1px solid #fff !important;
   background-image: var(--article-cover-ascii, none) !important;
   background-position: center;
   background-color: #000 !important;
-  background-size: contain;
+  background-size: cover;
   background-repeat: no-repeat;
   opacity: 1;
-}
-
-/* Abschluss-Burst (farbige Emoji) gehört nicht in den monochromen Modus. */
-html[data-theme="node"] .reading-progress-burst {
-  display: none !important;
 }
 
 /* Flat bar from edge to edge: the rule under the header runs the whole width. */
@@ -584,4 +567,110 @@ html[data-theme="node"] .site-header {
   width: 100% !important;
   margin-inline: 0 !important;
   border-radius: 0 !important;
+}
+
+/* Article end: the download menu is an opaque layer above what follows. */
+html[data-theme="node"] .article-download__menu {
+  background-color: #000 !important;
+  border: 1px solid #fff !important;
+  z-index: 40 !important;
+}
+
+/* Meta (counters + tags) and feedback read as one block, not two boxes. */
+html[data-theme="node"] .article-post-meta {
+  margin-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+html[data-theme="node"] .article-post-meta + .article-engagement {
+  margin-top: 0 !important;
+  border-top: 1px dashed #fff !important;
+}
+
+/* Window chrome of the graphs: the same hollow squares as the article
+   terminal instead of invisible colour dots that left the title indented. */
+html[data-theme="node"] .knowledge-graph__chrome-dot,
+html[data-theme="node"] .knowledge-network__chrome span {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #fff !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+
+html[data-theme="node"] .knowledge-graph__chrome-dot.is-yellow,
+html[data-theme="node"] .knowledge-network__chrome .is-yellow {
+  background: #fff !important;
+}
+
+/* Reading font in NODE too: only running text, everything else stays mono. */
+html[data-theme="node"] .terminal-content > p,
+html[data-theme="node"] .terminal-content > ul,
+html[data-theme="node"] .terminal-content > ol,
+html[data-theme="node"] .terminal-content > blockquote,
+html[data-theme="node"] .terminal-content > .admonition,
+html[data-theme="node"] .terminal-content .footnotes,
+html[data-theme="node"] .terminal-content > p *:not(code),
+html[data-theme="node"] .terminal-content > ul *:not(code),
+html[data-theme="node"] .terminal-content > ol *:not(code),
+html[data-theme="node"] .terminal-content > .admonition > :not(.admonition-title):not(pre),
+html[data-theme="node"] .terminal-content > .admonition > p *:not(code),
+html[data-theme="node"] .legal-card p:not(.eyebrow),
+html[data-theme="node"] .legal-card li {
+  font-family: var(--reading-font) !important;
+}
+
+html[data-theme="node"] .about:has(h1),
+html[data-theme="node"] .legal-card:has(> h1) {
+  padding-inline: 0 !important;
+  border: 0 !important;
+}
+
+html[data-theme="node"] .nav-group__toggle {
+  min-height: 44px;
+  border: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+}
+
+html[data-theme="node"] .nav-group__toggle:hover {
+  background: #fff !important;
+  color: #000 !important;
+}
+
+html[data-theme="node"] .nav-group.is-current > .nav-group__toggle {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+html[data-theme="node"] .nav-group.is-current > .nav-group__toggle::before {
+  content: ">\00a0";
+}
+
+html[data-theme="node"] .nav-group__toggle::after {
+  content: "\00a0[+]";
+}
+
+html[data-theme="node"] .nav-group.is-open > .nav-group__toggle::after {
+  content: "\00a0[-]";
+}
+
+html[data-theme="node"] .nav-group__menu {
+  background-color: #000 !important;
+  border: 1px solid #fff !important;
+}
+
+@media (max-width: 1100px) {
+  html[data-theme="node"] .nav-group,
+  html[data-theme="node"] .nav-group__menu {
+    display: contents !important;
+  }
+}
+
+html[data-theme="node"] .reading-progress-line__fill {
+  background: #fff !important;
 }

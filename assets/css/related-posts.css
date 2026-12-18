@@ -70,3 +70,63 @@
     grid-template-columns: 1fr;
   }
 }
+
+.post-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+
+.post-pager__link {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--surface-border, rgba(42, 48, 54, 0.14));
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.post-pager__link--next {
+  text-align: right;
+}
+
+.post-pager__link--empty {
+  border: 0;
+}
+
+.post-pager__label {
+  font: 500 0.72rem/1.3 "IBM Plex Mono", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.post-pager__title {
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.post-pager__link:hover .post-pager__title,
+.post-pager__link:focus-visible .post-pager__title {
+  text-decoration: underline;
+}
+
+@media (max-width: 620px) {
+  .post-pager {
+    grid-template-columns: 1fr;
+  }
+
+  .post-pager__link--next {
+    text-align: left;
+  }
+
+  .post-pager__link--empty {
+    display: none;
+  }
+}
+
+html[data-theme="node"] .post-pager__label {
+  opacity: 1;
+}

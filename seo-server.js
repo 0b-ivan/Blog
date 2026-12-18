@@ -1,6 +1,7 @@
 const path = require('node:path');
 const legacy = require('./server');
 const enhanced = require('./enhanced-server');
+const ogImage = require('./lib/og-image');
 
 const root = __dirname;
 const postsDir = process.env.POSTS_DIR || path.join(root, 'posts');
@@ -71,7 +72,7 @@ function normalizeDate(value) {
 // SEO metadata is derived from the shared, cached post model in server.js
 // instead of parsing the markdown a second time.
 function toSeoPost(post, status) {
-  return {
+  const seoPost = {
     slug: post.slug,
     status,
     title: String(post.title || post.slug),
@@ -82,6 +83,15 @@ function toSeoPost(post, status) {
     datePublished: normalizeDate(post.publishedAt),
     dateModified: normalizeDate(post.updatedAt || post.publishedAt)
   };
+  // The Open Graph card needs cover, excerpt and reading time; kept out of
+  // enumeration so it never leaks into JSON-LD or other serialisations.
+  Object.defineProperty(seoPost, 'source', { value: post });
+  return seoPost;
+}
+
+function ogImageFor(post) {
+  if (!post || !post.source) return '';
+  return ogImage.ogImageUrl(post.source, post.status === 'archived' ? 'archive' : 'posts', { siteUrl });
 }
 
 async function readSeoPosts(directory, status) {
@@ -99,7 +109,9 @@ function articleContext(post, canonicalPath) {
     title: post.title,
     description: post.description,
     type: 'article',
-    article: post
+    article: post,
+    image: ogImageFor(post),
+    imageAlt: post.title
   };
 }
 
@@ -202,7 +214,7 @@ function articleJsonLd(article, canonical) {
 function removeManagedSeo(html) {
   return String(html || '')
     .replace(/\s*<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '')
-    .replace(/\s*<meta\b[^>]*(?:name=["']robots["']|property=["']og:[^"']+["']|name=["']twitter:card["'])[^>]*>/gi, '')
+    .replace(/\s*<meta\b[^>]*(?:name=["']robots["']|property=["']og:[^"']+["']|name=["']twitter:(?:card|image|image:alt)["'])[^>]*>/gi, '')
     .replace(/\s*<script\b[^>]*data-kernel-seo[^>]*>[\s\S]*?<\/script>/gi, '');
 }
 
@@ -226,7 +238,16 @@ function injectSeoHead(html, context = {}) {
     `    <meta property="og:description" content="${escapeAttribute(description)}" />`,
     `    <meta property="og:url" content="${escapeAttribute(canonical)}" />`,
     '    <meta property="og:site_name" content="Kernel Notes" />',
-    '    <meta name="twitter:card" content="summary" />'
+    ...(context.image ? [
+      `    <meta property="og:image" content="${escapeAttribute(context.image)}" />`,
+      '    <meta property="og:image:type" content="image/png" />',
+      `    <meta property="og:image:width" content="${ogImage.WIDTH}" />`,
+      `    <meta property="og:image:height" content="${ogImage.HEIGHT}" />`,
+      `    <meta property="og:image:alt" content="${escapeAttribute(context.imageAlt || title)}" />`,
+      '    <meta name="twitter:card" content="summary_large_image" />',
+      `    <meta name="twitter:image" content="${escapeAttribute(context.image)}" />`,
+      `    <meta name="twitter:image:alt" content="${escapeAttribute(context.imageAlt || title)}" />`
+    ] : ['    <meta name="twitter:card" content="summary" />'])
   ].filter(Boolean);
 
   if (context.article) {
@@ -262,6 +283,12 @@ function robotsTxt() {
 // context. The <head> injection itself runs as an HTML transform
 // (seoHeadTransform) in the composition root.
 function registerRoutes(app) {
+  ogImage.registerRoutes(app, {
+    siteUrl,
+    loadPosts: (section) => legacy.readPosts(section === 'archive' ? archiveDir : postsDir),
+    resolvePost: legacy.resolvePostBySlug
+  });
+
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send(robotsTxt());
   });
