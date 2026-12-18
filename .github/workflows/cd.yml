@@ -46,7 +46,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: production
 
@@ -223,15 +223,10 @@ jobs:
           test -n "$HETZNER_KNOWN_HOSTS" || { echo 'HETZNER_KNOWN_HOSTS is missing'; exit 1; }
 
       - name: Configure SSH
-        env:
-          HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
-          HETZNER_KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$HETZNER_SSH_KEY" > ~/.ssh/hetzner_deploy
-          chmod 600 ~/.ssh/hetzner_deploy
-          printf '%s\n' "$HETZNER_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+        uses: ./.github/actions/hetzner-ssh
+        with:
+          ssh-key: ${{ secrets.HETZNER_SSH_KEY }}
+          known-hosts: ${{ secrets.HETZNER_KNOWN_HOSTS }}
 
       - name: Upload content package
         if: steps.deploy_mode.outputs.content_changed == 'true'

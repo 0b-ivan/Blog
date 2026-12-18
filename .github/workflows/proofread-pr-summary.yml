@@ -19,7 +19,7 @@ concurrency:
 jobs:
   text-check:
     name: Rechtschreibung & Grammatik
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:

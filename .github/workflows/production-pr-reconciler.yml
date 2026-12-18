@@ -2,7 +2,7 @@ name: Production PR Reconciler
 
 on:
   schedule:
-    - cron: '47 * * * *'
+    - cron: '47 */6 * * *'
   workflow_dispatch:
   push:
     branches:
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   reconcile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:

@@ -74,6 +74,12 @@ Die PR-Checks umfassen je nach Änderungsart unter anderem:
 
 Content-, Semantic-, Security- und Heavy-Checks werden anhand der geänderten Dateien klassifiziert.
 
+Die Checks laufen als parallele Jobs (`classify`, `static`, `semantic`, `integration`). Der Job `checks` fasst sie zusammen und ist der Required Check.
+
+Ändert ein PR nach `staging` Artikel ohne Cover oder mit geändertem Cover-Briefing, löst `.github/workflows/resolve-pr-covers.yml` die Pixabay-Cover vor dem Merge auf und committet sie in den PR-Branch. Der Staging-Deploy verändert den Source-Branch nicht mehr.
+
+Stand und offene Schritte der CI/CD-Härtung: [ci-cd-hardening.md](ci-cd-hardening.md).
+
 ## Staging
 
 Der Workflow `.github/workflows/cd-staging.yml` läuft für relevante Änderungen auf `staging`.
@@ -120,7 +126,7 @@ Ein Merge nach `main` kann entweder eine Article Publication oder einen Software
 
 ### Rücksync von main nach staging
 
-`.github/workflows/sync-main-to-staging.yml` reconciliert `main` kontinuierlich zurück nach `staging`. Er läuft bei Änderungen an `main` oder `staging`, manuell und zusätzlich mit einem stündlichen Fallback. Ist `main` bereits Teil der Staging-Historie, wird ein noch offener Sync-PR geschlossen.
+`.github/workflows/sync-main-to-staging.yml` reconciliert `main` kontinuierlich zurück nach `staging`. Er läuft bei Änderungen an `main` oder `staging`, manuell und zusätzlich alle sechs Stunden als Fallback. Ist `main` bereits Teil der Staging-Historie, wird ein noch offener Sync-PR geschlossen.
 
 Andernfalls erzeugt der Workflow `sync/main-to-staging` **vom aktuellen Staging-Head aus** und merged den aktuellen `main`-Head als zweiten Parent. Dadurch wird nicht mehr ein alter `main`-Zeiger gegen ein schnell weiterlaufendes `staging` gehalten. Läuft `staging` weiter, wird derselbe Sync-PR automatisch auf die neuen beiden Heads reconciled.
 
@@ -133,7 +139,7 @@ Der Sync-PR wird weiterhin **nicht automatisch gemergt**. Der Workflow hält ihn
 
 Feature-, Fix- und Dependency-PRs gehen nach `staging`. Der bestehende Required Check `checks` akzeptiert nach `main` ausschließlich `publication/<slug>`, `release/vX.Y.Z` und den bestehenden `obsidian-unpublish/main/<slug>`-Pfad. Er prüft zusätzlich deren Dateiumfang: genau ein Artikel für Publication, ausschließlich Artikel-Löschungen für Unpublish, `VERSION` ohne Content oder Staging-GitOps für Releases. Neu eingeführte Workflow-Versionen in einem Release müssen bereits in der Staging-Historie vorkommen; eingefrorene ältere Staging-Versionen bleiben zulässig. Die Prüfung läuft auch bei den manuell gestarteten Production-PR-Checks vor deren Spiegelung.
 
-Ein Rücksync mit `-X ours` löst nur kollidierende Hunks zugunsten von Staging auf. Nicht kollidierende Hunks aus `main` können deshalb eine dritte Workflow-Fassung erzeugen, die auf keinem der beiden Branches vorhanden ist. Der Reconciler prüft diese Fassung vor dem Push. Bei einer neuen Workflow-Fassung beendet er den Lauf mit einer sichtbaren Warnung und einer Reparaturanleitung im Job Summary, statt stündlich denselben absehbar abgelehnten Push auszuführen. Andere Merge-/Git-Fehler bleiben Fehler. Workflow-Dateien werden weder ignoriert noch automatisch überschrieben.
+Ein Rücksync mit `-X ours` löst nur kollidierende Hunks zugunsten von Staging auf. Nicht kollidierende Hunks aus `main` können deshalb eine dritte Workflow-Fassung erzeugen, die auf keinem der beiden Branches vorhanden ist. Der Reconciler prüft diese Fassung vor dem Push. Bei einer neuen Workflow-Fassung beendet er den Lauf mit einer sichtbaren Warnung und einer Reparaturanleitung im Job Summary, statt bei jedem Fallback-Lauf denselben absehbar abgelehnten Push auszuführen. Andere Merge-/Git-Fehler bleiben Fehler. Workflow-Dateien werden weder ignoriert noch automatisch überschrieben.
 
 Die Reparatur erfolgt als PR nach `staging`, dessen Branch den aktuellen `main` als Merge-Parent enthält. Dieser PR muss per **Merge-Commit** gemergt werden, damit `main` anschließend tatsächlich Teil der Staging-Historie ist. Squash oder Rebase würden nur die Dateien, nicht diese notwendige Abstammung übernehmen. Die Absicherung des Standardbranch-Workflows wird mit dem nächsten Software Release nach `main` übernommen.
 
