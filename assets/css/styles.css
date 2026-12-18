@@ -1329,9 +1329,19 @@ html.js .reveal:not(.in) {
 /* Header and navigation span the full viewport on every page (logo far
    left, toggle far right); content and footer stay in the page column. */
 .site-header {
-  width: calc(100% - 1.5rem);
+  width: 100%;
   max-width: none;
   padding-inline: var(--header-inline);
+}
+
+/* Light mode: a flat bar from edge to edge, flush with the top, with one
+   rule underneath (the same shape as the dark bar). */
+@media (min-width: 621px) {
+  .site-header {
+    top: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
 }
 
 @media (max-width: 620px) {
