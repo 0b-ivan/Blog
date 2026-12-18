@@ -9,7 +9,7 @@
 
 .history-panel > h1 {
   margin: 0 0 1.1rem;
-  font-size: clamp(2.1rem, 5vw, 4.1rem);
+  font-size: var(--h1-size);
   line-height: 1.12;
 }
 
