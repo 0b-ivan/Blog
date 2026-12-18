@@ -12,6 +12,7 @@ const seo = require('./seo-server');
 const { themeTransform } = require('./lib/theme');
 const { a11yTransform } = require('./lib/a11y');
 const asciiArt = require('./lib/ascii-art');
+const { imageDimensionsTransform } = require('./lib/image-dimensions');
 
 const port = process.env.PORT || 8080;
 
@@ -29,6 +30,7 @@ function createApp(options = {}) {
     (html) => privacy.hardenHtml(html),
     seo.seoHeadTransform,
     a11yTransform,
+    imageDimensionsTransform,
     asciiArt.asciiArtTransform,
     themeTransform,
     ...(options.htmlTransforms || [])

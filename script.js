@@ -115,7 +115,7 @@ function renderPosts(posts) {
         ? `<div class="post-tags">${tags.map((tag) => `<span class="tag-chip">${escapeHtml(tag)}</span>`).join('')}</div>`
         : '';
       return `
-        <article class="post-card reveal" data-delay="${delay}" data-href="/posts/${escapeHtml(post.slug)}" role="link" tabindex="0" aria-label="${escapeHtml(post.title)} oeffnen">
+        <article class="post-card reveal" data-delay="${delay}" data-href="/posts/${escapeHtml(post.slug)}" role="link" tabindex="0">
           <p class="meta">${meta}</p>
           <h3>${escapeHtml(post.title)}</h3>
           <p>${escapeHtml(post.excerpt)}</p>
