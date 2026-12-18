@@ -1,6 +1,10 @@
 # Staging-Fallback auf Hetzner (docs/failover-hetzner.md).
 # Getrennt von Prod: eigenes Compose-Projekt, eigene Container, Port 1887.
-# Inhalte sind in den staging-Images enthalten, es gibt keine Content-Volumes.
+# Die Software-Images enthalten keinen Content. Der Service "content" kopiert das
+# kernel-notes-content-Image (Artikel, Snippets, Cover, History) nach ./content,
+# von dort mounten Blog, Search und PDF read-only (gleiches Modell wie die
+# Init-Container in K3s). STAGING_BLOG_VERSION setzt die Staging-Version zur
+# Laufzeit, damit dasselbe Image später nach Prod befördert werden kann.
 # cd-staging.yml setzt die Images auf den SHA-Tag des gerade gebauten Stands.
 name: blog-staging
 
@@ -12,10 +16,23 @@ x-logging: &logging
     compress: "true"
 
 services:
+  content:
+    image: ${STAGING_CONTENT_IMAGE:-ghcr.io/0b-ivan/kernel-notes-content:staging}
+    container_name: kernel-notes-staging-content
+    command: ["/bin/sh", "-ec", "rm -rf /published/* && cp -a /content/. /published/"]
+    volumes:
+      - ./content:/published
+    logging: *logging
+    restart: "no"
+
   search:
     image: ${STAGING_SEARCH_IMAGE:-ghcr.io/0b-ivan/kernel-notes-search:staging}
     container_name: kernel-notes-staging-search
+    depends_on:
+      content:
+        condition: service_completed_successfully
     volumes:
+      - ./content/posts:/app/posts:ro
       - search-data:/data
       - search-models:/models
     environment:
@@ -35,6 +52,15 @@ services:
   pdf:
     image: ${STAGING_PDF_IMAGE:-ghcr.io/0b-ivan/kernel-notes-pdf:staging}
     container_name: kernel-notes-staging-pdf
+    depends_on:
+      content:
+        condition: service_completed_successfully
+    volumes:
+      - ./content/posts:/app/posts:ro
+      - ./content/snippets:/app/snippets:ro
+      - ./content/assets/posts:/app/assets/posts:ro
+      - ./content/assets/covers:/app/assets/covers:ro
+      - ./content/assets/css/article-covers.css:/app/assets/css/article-covers.css:ro
     environment:
       SITE_URL: https://staging-blog.obivan.org
     mem_limit: 512m
@@ -53,12 +79,23 @@ services:
     command: ["staging-server.js"]
     ports:
       - "127.0.0.1:1887:8080"
+    volumes:
+      - ./content/posts:/app/posts:ro
+      - ./content/snippets:/app/snippets:ro
+      - ./content/assets/posts:/app/assets/posts:ro
+      - ./content/assets/covers:/app/assets/covers:ro
+      - ./content/assets/css/article-covers.css:/app/assets/css/article-covers.css:ro
+      - ./content/archive:/content/archive:ro
+      - ./content/post-history:/content/post-history:ro
     environment:
       ARCHIVE_DIR: /content/archive
       POST_HISTORY_DIR: /content/post-history
       SEARCH_SERVICE_URL: http://search:8090/search
       PDF_SERVICE_URL: http://pdf:8092
+      BLOG_VERSION: ${STAGING_BLOG_VERSION:-}
     depends_on:
+      content:
+        condition: service_completed_successfully
       search:
         condition: service_started
       pdf:

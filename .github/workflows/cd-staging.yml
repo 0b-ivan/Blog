@@ -23,6 +23,7 @@ env:
   STATUS_IMAGE_NAME: kernel-notes-status
   CHAOS_IMAGE_NAME: kernel-notes-chaos
   PDF_IMAGE_NAME: kernel-notes-pdf
+  CONTENT_IMAGE_NAME: kernel-notes-content
 
 jobs:
   deploy-staging:
@@ -134,6 +135,7 @@ jobs:
           echo "status_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.STATUS_IMAGE_NAME }}:${{ steps.source.outputs.sha }}" >> "$GITHUB_OUTPUT"
           echo "chaos_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.CHAOS_IMAGE_NAME }}:${{ steps.source.outputs.sha }}" >> "$GITHUB_OUTPUT"
           echo "pdf_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.PDF_IMAGE_NAME }}:${{ steps.source.outputs.sha }}" >> "$GITHUB_OUTPUT"
+          echo "content_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.CONTENT_IMAGE_NAME }}:${{ steps.source.outputs.sha }}" >> "$GITHUB_OUTPUT"
 
       - name: Setup Docker Buildx
         if: steps.deploy_mode.outputs.build_images == 'true'
@@ -154,8 +156,8 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          build-args: |
-            BUILD_VERSION=${{ steps.meta.outputs.build_version }}
+          # No BUILD_VERSION: the staging version is runtime configuration
+          # (blog-build-info ConfigMap), so the image stays promotable.
           tags: |
             ${{ steps.meta.outputs.blog_image }}
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.BLOG_IMAGE_NAME }}:staging
@@ -214,6 +216,19 @@ jobs:
           cache-from: type=gha,scope=staging-pdf
           cache-to: type=gha,mode=max,scope=staging-pdf
 
+      - name: Build and push staging content image
+        if: steps.deploy_mode.outputs.build_images == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ./Dockerfile.content
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.content_image }}
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.CONTENT_IMAGE_NAME }}:staging
+          cache-from: type=gha,scope=staging-content
+          cache-to: type=gha,mode=max,scope=staging-content
+
       - name: Deploy Hetzner staging fallback
         if: steps.deploy_mode.outputs.build_images == 'true'
         env:
@@ -254,6 +269,7 @@ jobs:
         env:
           DEPLOY_SHA: ${{ steps.source.outputs.sha }}
           OWNER_LOWER: ${{ steps.meta.outputs.owner_lower }}
+          BUILD_VERSION: ${{ steps.meta.outputs.build_version }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -266,7 +282,7 @@ jobs:
           sha = os.environ['DEPLOY_SHA']
           owner = os.environ['OWNER_LOWER']
 
-          for image in ('kernel-notes-blog', 'kernel-notes-search', 'kernel-notes-status', 'kernel-notes-chaos', 'kernel-notes-pdf'):
+          for image in ('kernel-notes-blog', 'kernel-notes-search', 'kernel-notes-status', 'kernel-notes-chaos', 'kernel-notes-pdf', 'kernel-notes-content'):
               pattern = (
                   rf'(  - name: ghcr\.io/{re.escape(owner)}/{image}\n'
                   rf'    newTag: )[A-Za-z0-9._-]+'
@@ -274,6 +290,12 @@ jobs:
               text, count = re.subn(pattern, rf'\g<1>{sha}', text)
               if count != 1:
                   raise SystemExit(f'Expected one Kustomize image entry for {image}, found {count}')
+
+          # The version is environment configuration, not part of the image.
+          version = os.environ['BUILD_VERSION']
+          text, count = re.subn(r'(      - BLOG_VERSION=)\S+', rf'\g<1>{version}', text)
+          if count != 1:
+              raise SystemExit(f'Expected one BLOG_VERSION literal, found {count}')
 
           path.write_text(text, encoding='utf-8')
           PY

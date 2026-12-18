@@ -22,7 +22,24 @@ images:
     newTag: a2de9e90e8b6d2f4ec94e6300d5576088d6d3b2f
   - name: ghcr.io/0b-ivan/kernel-notes-chaos
     newTag: a2de9e90e8b6d2f4ec94e6300d5576088d6d3b2f
+  # Article content is its own artifact, built from the staging branch by
+  # cd-staging.yml. The software images above carry no content.
+  - name: ghcr.io/0b-ivan/kernel-notes-content
+    newTag: UNPINNED
+# Version and release name are runtime configuration of the environment, not
+# part of the image. cd-staging.yml rewrites BLOG_VERSION on every deployment.
+# Kein Hash-Suffix: Die Referenz steht in der Basis (optional: true) und wuerde
+# sonst still ins Leere zeigen. Jede Aenderung kommt zusammen mit neuen Image-Pins.
+configMapGenerator:
+  - name: blog-build-info
+    options:
+      disableNameSuffixHash: true
+    literals:
+      - BLOG_VERSION=2.4.0-staging.0
 patches:
+  - path: content-blog-patch.yaml
+  - path: content-search-patch.yaml
+  - path: content-pdf-patch.yaml
   - target:
       group: apps
       version: v1

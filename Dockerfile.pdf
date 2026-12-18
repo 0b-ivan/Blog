@@ -39,9 +39,12 @@ RUN npm ci --omit=dev --no-audit --no-fund \
 COPY lib ./lib
 COPY config ./config
 COPY templates ./templates
+# Article content (posts, snippets, assets/posts, assets/covers, article-covers.css)
+# is mounted from the content artifact at runtime and is not part of this image.
 COPY assets ./assets
-COPY posts ./posts
-COPY snippets ./snippets
+RUN rm -rf assets/posts assets/covers assets/css/article-covers.css \
+  && mkdir -p assets/posts assets/covers posts snippets \
+  && touch assets/css/article-covers.css
 COPY server.js pdf-export-server.js ./
 
 ENV PORT=8092
