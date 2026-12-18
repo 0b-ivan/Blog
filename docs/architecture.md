@@ -8,20 +8,21 @@ Diese Seite beschreibt das aktuelle Zielbild. Branching und Promotion stehen in 
 
 ### Blog
 
-Der öffentliche Webdienst ist eine Node.js-/Express-Anwendung. Die Server-Schichten bauen aufeinander auf:
+Der öffentliche Webdienst ist eine Node.js-/Express-Anwendung, zusammengesetzt in `app.js`:
 
 ```text
-server.js
-  -> enhanced-server.js
-  -> privacy-server.js
-  -> seo-server.js
+app.js                 Composition Root: eine Express-App, eine HTML-Pipeline
+  seo-server.js        robots.txt, Sitemap, Redirects, SEO-Kontext
+  privacy-server.js    Security-Header, Vendor-Assets, API-Proxys, statische Seiten
+  enhanced-server.js   Archiv, Historie, Tags, Versions-Footer
+  server.js            Markdown-Rendering, Artikel, RSS, Downloads, Healthcheck
 ```
 
-`seo-server.js` ist der Production-Einstiegspunkt. Er ergänzt Rendering und APIs unter anderem um Canonicals, Social-Metadaten und strukturierte Daten.
+Jede Route ist genau einmal registriert. HTML-Antworten laufen über `res.html()`; die Transformationen (Hardening, SEO-Head, Staging-Marker) stehen in fester Reihenfolge in `app.js`. Kein Modul überschreibt `res.send`.
 
-`privacy-server.js` ist eine Hardening-Schicht und kein eigener Production-Einstiegspunkt. Sie kapselt Security-/Privacy-Header, lokal ausgelieferte Browser-Dependencies und interne Proxy-Endpunkte.
+Gerenderte Artikel liegen im Speicher. Nach `POSTS_CACHE_TTL_MS` (Standard 5 s) wird nur eine stat-basierte Signatur des Verzeichnisses verglichen; Markdown wird ausschließlich neu gerendert, wenn sich eine Datei geändert hat. SEO-Metadaten nutzen dasselbe Post-Modell.
 
-Staging startet dasselbe Blog-Image mit `staging-server.js`. Dadurch bleibt die Anwendung technisch vergleichbar, die Umgebung ist im Browser aber eindeutig als Staging markiert.
+Staging startet dasselbe Blog-Image mit `staging-server.js`, das nur den Staging-Marker als zusätzliche HTML-Transformation registriert. Dadurch bleibt die Anwendung technisch vergleichbar, die Umgebung ist im Browser aber eindeutig als Staging markiert.
 
 ### Kernel Grep
 

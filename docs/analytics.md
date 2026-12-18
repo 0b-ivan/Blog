@@ -60,7 +60,7 @@ Browser
   |
   | /api/analytics/*
   v
-Blog / privacy-server.js
+Blog / privacy-server.js (Proxy-Routen, zusammengesetzt in app.js)
   |
   | internes Service-Netz
   v
