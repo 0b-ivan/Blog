@@ -1,5 +1,5 @@
 .grep-main {
-  width: min(820px, 92vw);
+  width: min(var(--page-width, 980px), 92vw);
   margin-inline: auto;
   padding: 3.5rem 0 5rem;
 }

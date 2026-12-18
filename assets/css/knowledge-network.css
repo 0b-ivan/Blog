@@ -1,5 +1,5 @@
 .knowledge-network-page main {
-  width: min(1480px, calc(100% - 32px));
+  width: min(var(--page-width, 980px), 92vw);
   margin: 0 auto;
 }
 
@@ -342,10 +342,6 @@
 }
 
 @media (max-width: 620px) {
-  .knowledge-network-page main {
-    width: min(100% - 20px, 1480px);
-  }
-
   .knowledge-network {
     padding-top: 30px;
   }
