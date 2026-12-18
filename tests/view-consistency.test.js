@@ -1,0 +1,28 @@
+const request = require('supertest');
+const { hardenHtml } = require('../privacy-server');
+const { createApp } = require('../app');
+
+const CANONICAL_FOOTER = ['/archive', '/rss.xml', '/about', '/datenschutz', '/impressum'];
+
+function footerLinks(html) {
+  const footer = html.match(/<footer\b[^>]*site-footer[^>]*>[\s\S]*?<\/footer>/i);
+  return footer ? [...footer[0].matchAll(/href="([^"]+)"/g)].map((match) => match[1]) : [];
+}
+
+describe('consistent views', () => {
+  it('replaces template-specific footer links with the canonical footer', () => {
+    const html = '<html><body><footer class="site-footer"><p>© 2026 Kernel Notes</p><div class="footer-links"><a href="index.html">Startseite</a></div></footer></body></html>';
+    expect(footerLinks(hardenHtml(html))).toEqual(CANONICAL_FOOTER);
+  });
+
+  it('adds the canonical footer to pages without one', () => {
+    expect(footerLinks(hardenHtml('<html><body><main></main></body></html>'))).toEqual(CANONICAL_FOOTER);
+  });
+
+  it('serves a tag overview at /tags', async () => {
+    const res = await request(createApp()).get('/tags');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('<h1>Alle Tags</h1>');
+    expect(footerLinks(res.text)).toEqual(CANONICAL_FOOTER);
+  });
+});
