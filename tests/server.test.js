@@ -616,11 +616,30 @@ Body
     expect(res.text).toBe('Could not render post');
   });
 
-  it('fallback route serves the blog index', async () => {
+  it('unknown routes get a styled 404 instead of the start page (no soft 404)', async () => {
     const app = createApp({ postsDir: tmpDir });
     const res = await request(app).get('/route-that-does-not-exist');
 
-    expect(res.status).toBe(200);
-    expect(res.text).toContain('Kernel Notes');
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toMatch(/text\/html/);
+    expect(res.text).toContain('Seite nicht gefunden');
+    expect(res.text).toContain('/route-that-does-not-exist');
+    expect(res.text).toContain('name="robots" content="noindex"');
+  });
+
+  it('escapes the requested path on the 404 page', async () => {
+    const app = createApp({ postsDir: tmpDir });
+    const res = await request(app).get('/%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain('<script>alert(1)');
+  });
+
+  it('unknown posts get the same 404 page', async () => {
+    const app = createApp({ postsDir: tmpDir });
+    const res = await request(app).get('/posts/does-not-exist');
+
+    expect(res.status).toBe(404);
+    expect(res.text).toContain('Seite nicht gefunden');
   });
 });

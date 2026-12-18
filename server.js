@@ -19,6 +19,7 @@ const {
 const { countWords, calculateReadingTime } = require('./lib/reading-time');
 const { articleCoverStyle } = require('./lib/post-cover');
 const { installArticleImageSizing } = require('./lib/article-image-sizing');
+const { sendNotFound } = require('./lib/not-found');
 
 const root = __dirname;
 // Nur diese Pfade aus dem Projektverzeichnis ausliefern, damit Quellcode,
@@ -797,14 +798,11 @@ function renderPostPage(post, relatedPosts = []) {
     <title>${md.utils.escapeHtml(String(post.title || ''))} | Kernel Notes</title>
     <meta name="description" content="${md.utils.escapeHtml(String(post.excerpt || ''))}" />
     <link rel="alternate" type="application/rss+xml" title="Kernel Notes RSS" href="/rss.xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=20261218-1" />
+    <link rel="stylesheet" href="/styles.css?v=20261218-2" />
     <link rel="stylesheet" href="/image-viewer.css?v=20260819-3" />
     <link rel="stylesheet" href="/assets/related-posts.css" />
     <link rel="stylesheet" href="/assets/css/glossary.css" />
-    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-1" />
+    <link rel="stylesheet" href="/assets/css/article-metrics.css?v=20261218-2" />
   </head>
   <body class="post-detail">
     <div class="bg-grid" aria-hidden="true"></div>
@@ -1246,7 +1244,7 @@ function registerRoutes(app, options = {}) {
       const post = resolvePostBySlug(posts, req.params.slug);
 
       if (!post) {
-        res.status(404).send('Post not found');
+        sendNotFound(req, res);
         return;
       }
 
@@ -1268,8 +1266,14 @@ function registerRoutes(app, options = {}) {
   });
 
   // Express 5 requires a named wildcard; wrapping it in braces also matches '/'.
-  app.get('/{*splat}', (_req, res) => {
-    res.sendFile(path.join(root, 'index.html'));
+  // '/' itself is served by the static pages before this; anything reaching
+  // here is unknown and gets a real 404 instead of the start page with 200.
+  app.get('/{*splat}', (req, res) => {
+    if (req.path === '/') {
+      res.sendFile(path.join(root, 'index.html'));
+      return;
+    }
+    sendNotFound(req, res);
   });
 
   return app;

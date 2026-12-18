@@ -10,6 +10,8 @@ const content = require('./enhanced-server');
 const privacy = require('./privacy-server');
 const seo = require('./seo-server');
 const { themeTransform } = require('./lib/theme');
+const { a11yTransform } = require('./lib/a11y');
+const { asciiArtTransform } = require('./lib/ascii-art');
 
 const port = process.env.PORT || 8080;
 
@@ -26,6 +28,8 @@ function createApp(options = {}) {
   const htmlTransforms = [
     (html) => privacy.hardenHtml(html),
     seo.seoHeadTransform,
+    a11yTransform,
+    asciiArtTransform,
     themeTransform,
     ...(options.htmlTransforms || [])
   ];
