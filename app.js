@@ -11,7 +11,7 @@ const privacy = require('./privacy-server');
 const seo = require('./seo-server');
 const { themeTransform } = require('./lib/theme');
 const { a11yTransform } = require('./lib/a11y');
-const { asciiArtTransform } = require('./lib/ascii-art');
+const asciiArt = require('./lib/ascii-art');
 
 const port = process.env.PORT || 8080;
 
@@ -29,7 +29,7 @@ function createApp(options = {}) {
     (html) => privacy.hardenHtml(html),
     seo.seoHeadTransform,
     a11yTransform,
-    asciiArtTransform,
+    asciiArt.asciiArtTransform,
     themeTransform,
     ...(options.htmlTransforms || [])
   ];
@@ -37,6 +37,7 @@ function createApp(options = {}) {
 
   seo.registerRoutes(app);
   privacy.registerRoutes(app);
+  asciiArt.registerRoutes(app);
   content.registerRoutes(app);
   core.registerRoutes(app, {
     postsDir: options.postsDir,
