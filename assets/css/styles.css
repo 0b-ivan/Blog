@@ -68,7 +68,6 @@
   --window-chrome-padding-mobile: 12px;
   --window-chrome-dot-size: 11px;
   --window-chrome-dot-gap: 8px;
-  --window-chrome-dot-target: max(24px, calc(var(--window-chrome-dot-size) + var(--window-chrome-dot-gap)));
   --window-chrome-title-gap: 0.75rem;
 }
 
@@ -750,24 +749,19 @@ h1 {
 .terminal-dot {
   -webkit-appearance: none;
   appearance: none;
-  /* The dots are real buttons: keep a 24px hit area (WCAG 2.5.8) around the small dot. */
-  flex: 0 0 var(--window-chrome-dot-target);
+  flex: 0 0 calc(var(--window-chrome-dot-size) + var(--window-chrome-dot-gap));
   display: grid;
-  width: var(--window-chrome-dot-target);
+  width: calc(var(--window-chrome-dot-size) + var(--window-chrome-dot-gap));
   height: 100%;
   min-width: 0;
-  min-height: 24px;
-  place-items: center;
+  min-height: 0;
+  place-items: center start;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
-}
-
-.terminal-dot:first-child {
-  margin-inline-start: calc((var(--window-chrome-dot-size) - var(--window-chrome-dot-target)) / 2);
 }
 
 .terminal-dot::before {

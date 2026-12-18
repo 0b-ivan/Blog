@@ -14,7 +14,7 @@ node e2e/visual/prepare-root.js "$VISUAL_ROOT"
 
 cd e2e/visual
 case "${1:-}" in
-  --update) exec npx playwright test --update-snapshots=all visual.spec.js ;;
+  --update) exec npx playwright test --update-snapshots=changed visual.spec.js ;;
   lighthouse)
     CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
     export CHROME_PATH
