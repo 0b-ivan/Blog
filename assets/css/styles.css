@@ -157,10 +157,45 @@ body {
   background: #ffd6a8;
 }
 
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-latin-400-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+}
+
+:root {
+  /* Ein Seitencontainer für alle Views: Header, Inhalt und Footer fluchten. */
+  --page-width: 980px;
+  --header-inline: clamp(1rem, 2.5vw, 2rem);
+  /* Eine Überschriften-Skala für alle Views; der Dunkelmodus setzt nur die
+     Werte neu, die Reihenfolge h1 > h2 > h3 bleibt in beiden Modi gleich. */
+  --h1-size: clamp(2rem, 4.6vw, 3.3rem);
+  --h2-size: clamp(1.45rem, 2.8vw, 2.05rem);
+  --h3-size: clamp(1.15rem, 2vw, 1.45rem);
+}
+
 .site-header,
 main,
 .site-footer {
-  width: min(980px, 92vw);
+  width: min(var(--page-width), 92vw);
   margin-inline: auto;
 }
 
@@ -303,7 +338,7 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(2.1rem, 5vw, 4.1rem);
+  font-size: var(--h1-size);
   margin-top: 0.6rem;
   max-width: 16ch;
 }
@@ -360,7 +395,7 @@ h1 {
 .section-head h2,
 .topics h2,
 .about h2 {
-  font-size: clamp(1.55rem, 3.2vw, 2.3rem);
+  font-size: var(--h2-size);
 }
 
 .post-card {
@@ -386,7 +421,7 @@ h1 {
 
 .post-card h3 {
   margin-top: 0.55rem;
-  font-size: clamp(1.2rem, 2.8vw, 1.7rem);
+  font-size: var(--h3-size);
 }
 
 .post-card p {
@@ -520,7 +555,7 @@ h1 {
 }
 
 .legal-main {
-  width: min(860px, 92vw);
+  width: min(var(--page-width), 92vw);
   margin-inline: auto;
   padding: 2.2rem 0 3.2rem;
 }
@@ -534,7 +569,7 @@ h1 {
 }
 
 .legal-card h1 {
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-size: var(--h1-size);
   margin-top: 0;
   margin-bottom: 0.8rem;
   max-width: none;
@@ -586,12 +621,6 @@ h1 {
 
 .post-page {
   padding: 3rem 0 4rem;
-}
-
-.post-detail main,
-.post-detail .site-header,
-.post-detail .site-footer {
-  width: min(1380px, 96vw);
 }
 
 .post-detail .post-page h1 {
@@ -1075,7 +1104,7 @@ html.js .reveal:not(.in) {
 
   .site-header {
     top: 0.4rem;
-    width: min(100% - 1rem, 980px);
+    width: min(var(--page-width), 92vw);
   }
 }
 
@@ -1156,7 +1185,7 @@ html.js .reveal:not(.in) {
   .site-header {
     top: 0.5rem;
     gap: 0.5rem;
-    width: min(calc(100% - 1rem), 980px);
+    width: min(var(--page-width), 92vw);
     padding: 0.68rem 0.72rem;
     overflow: hidden;
     border-color: rgba(184, 175, 158, 0.72);
@@ -1284,4 +1313,269 @@ html.js .reveal:not(.in) {
   .footer-links {
     gap: 0.7rem;
   }
+}
+
+/* Navigation never hides entries: below 1100px the nav sits on its own row
+   and wraps instead of scrolling sideways behind a fade. */
+@media (max-width: 1100px) {
+  .site-header .main-nav {
+    flex-wrap: wrap;
+    row-gap: 0.1rem;
+    min-width: 0;
+    overflow: visible;
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .site-header.has-nav-overflow::after,
+  .site-header.nav-scroll-cue::after {
+    content: none;
+  }
+}
+
+/* On phones the full nav takes two rows; a 160px sticky bar would eat a fifth
+   of the screen, so the header scrolls away with the page there. */
+@media (max-width: 620px) {
+  .site-header {
+    position: relative;
+  }
+}
+
+/* Structural heading for screen readers (keeps h1 > h2 > h3 without a
+   visible duplicate title). */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header and navigation span the full viewport on every page (logo far
+   left, toggle far right); content and footer stay in the page column. */
+.site-header {
+  width: 100%;
+  max-width: none;
+  padding-inline: var(--header-inline);
+}
+
+/* Light mode: a flat bar from edge to edge, flush with the top, with one
+   rule underneath (the same shape as the dark bar), on every viewport. */
+.site-header {
+  top: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+/* Images carry intrinsic width/height (lib/image-dimensions.js) so their box
+   is reserved before load; keep them scaling with their container. Zero
+   specificity: any component rule with an explicit height still wins. */
+:where(img[width][height]) {
+  height: auto;
+}
+
+/* Readable measure: running text stops at ~70 characters per line; code,
+   tables, diagrams and images keep the full terminal width. */
+.terminal-content > p,
+.terminal-content > ul,
+.terminal-content > ol,
+.terminal-content > blockquote,
+.terminal-content > h2,
+.terminal-content > h3,
+.terminal-content > h4,
+.terminal-content > .admonition,
+.legal-card p:not(.eyebrow),
+.legal-card li {
+  max-width: 70ch;
+}
+
+/* Reading font: long-form text in a proportional face (same Plex family as
+   the mono UI); headings, code, meta and UI stay monospace. */
+:root {
+  --reading-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.terminal-content > p,
+.terminal-content > ul,
+.terminal-content > ol,
+.terminal-content > blockquote,
+.terminal-content > .admonition,
+.terminal-content .footnotes,
+.legal-card p:not(.eyebrow),
+.legal-card li,
+.terminal-content > p *:not(code),
+.terminal-content > ul *:not(code),
+.terminal-content > ol *:not(code),
+.terminal-content > .admonition > :not(.admonition-title):not(pre),
+.terminal-content > .admonition > p *:not(code) {
+  /* !important: typewriter.css forces its mono face on body * */
+  font-family: var(--reading-font) !important;
+  font-size: 1.08rem;
+  line-height: 1.7;
+}
+
+.terminal-content > p code,
+.terminal-content > ul code,
+.terminal-content > ol code,
+.terminal-content > blockquote code,
+.terminal-content > .admonition code,
+.legal-card code {
+  font-family: "IBM Plex Mono", monospace !important;
+  font-size: 0.92em;
+}
+
+/* The block that carries the page title is not a card: its h1 starts at the
+   page edge like on every other view (About, Impressum, Datenschutz). */
+.about:has(h1),
+.legal-card:has(> h1) {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* "Wissen" group in the main nav */
+.nav-group {
+  position: relative;
+}
+
+.nav-group__toggle {
+  padding: 0.48rem 0.65rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-group__toggle::after {
+  margin-left: 0.35rem;
+  content: "▾";
+  font-size: 0.8em;
+}
+
+.nav-group__toggle:hover,
+.nav-group.is-current > .nav-group__toggle {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.nav-group__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 30;
+  display: none;
+  min-width: 12rem;
+  padding: 0.35rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-group.is-open > .nav-group__menu {
+  display: grid;
+}
+
+.nav-group__menu a {
+  display: block;
+}
+
+/* Wrapped nav (tablets, phones): no hidden entries, the links sit inline. */
+@media (max-width: 1100px) {
+  .nav-group__toggle {
+    display: none;
+  }
+
+  .nav-group,
+  .nav-group__menu {
+    display: contents;
+  }
+}
+
+/* Light mode: the article is a light page in a light window. The cover hero
+   stays a dark band (white title on the image) and fades into the light
+   body; code blocks stay dark like in any editor. */
+html:not([data-theme="node"]) .terminal-post {
+  --terminal-surface: #fbfaf7;
+  --article-cover-overlay:
+    linear-gradient(180deg, rgba(4, 25, 27, 0.22) 0%, rgba(3, 25, 28, 0.48) 48%, rgba(8, 17, 25, 0.8) 76%, #0c121b 100%);
+  border-color: var(--surface-border, rgba(42, 48, 54, 0.16));
+  box-shadow: 0 18px 42px rgba(31, 38, 43, 0.08);
+}
+
+html:not([data-theme="node"]) .terminal-post::after {
+  display: none;
+}
+
+html:not([data-theme="node"]) .terminal-chrome {
+  background: linear-gradient(180deg, #f1f0eb, #e8e6df);
+  border-bottom-color: rgba(42, 48, 54, 0.14);
+}
+
+html:not([data-theme="node"]) .terminal-title {
+  color: #4f565c;
+}
+
+html:not([data-theme="node"]) .terminal-content,
+html:not([data-theme="node"]) .terminal-content p,
+html:not([data-theme="node"]) .terminal-content li {
+  color: #20262c;
+}
+
+html:not([data-theme="node"]) .terminal-content h2,
+html:not([data-theme="node"]) .terminal-content h3,
+html:not([data-theme="node"]) .terminal-content h4 {
+  color: #163650;
+}
+
+html:not([data-theme="node"]) .terminal-content a {
+  color: #145a78;
+}
+
+html:not([data-theme="node"]) .terminal-content :not(pre) > code {
+  color: #163b35;
+  background: rgba(0, 71, 62, 0.07);
+  border-color: rgba(0, 71, 62, 0.2);
+}
+
+html:not([data-theme="node"]) .terminal-content .admonition {
+  background: rgba(20, 90, 120, 0.07);
+}
+
+html:not([data-theme="node"]) .terminal-content .admonition-title {
+  color: #145a78;
+}
+
+html:not([data-theme="node"]) .terminal-content .admonition-warning {
+  background: rgba(196, 132, 0, 0.09);
+}
+
+html:not([data-theme="node"]) .terminal-content .admonition-warning .admonition-title {
+  color: #8a5a00;
+}
+
+html:not([data-theme="node"]) .terminal-content .admonition-tip {
+  background: rgba(0, 120, 80, 0.08);
+}
+
+html:not([data-theme="node"]) .terminal-content .admonition-tip .admonition-title {
+  color: #0b6b4a;
+}
+
+html:not([data-theme="node"]) .terminal-content .footnotes {
+  border-top-color: rgba(42, 48, 54, 0.25);
+}
+
+html:not([data-theme="node"]) .terminal-content::after {
+  color: #00473e;
 }

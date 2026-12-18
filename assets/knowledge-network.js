@@ -602,7 +602,9 @@
         const queryMatch = filterValue && normalized(node.label).includes(filterValue);
         const shouldLabel = node.type !== 'article'
           ? globalScale >= (compact ? 0.85 : 0.65)
-          : node === hoveredNode || node === selectedNode || queryMatch;
+          // Articles get their title once zoomed in far enough to read it;
+          // claimLabel() still drops labels that would overlap.
+          : node === hoveredNode || node === selectedNode || queryMatch || globalScale >= (compact ? 2.2 : 1.5);
         if (shouldLabel) drawNodeLabel(node, ctx, globalScale, node.type === 'current' || node === hoveredNode || node === selectedNode);
       })
       .linkLabel(semanticLinkLabel)
@@ -679,7 +681,17 @@
 
     ensureStyles();
     const section = renderShell();
+    await loadNetwork(section);
+  }
+
+  // Loads data and draws the graph; on failure the status line offers a retry
+  // instead of leaving a dead page behind.
+  async function loadNetwork(section) {
     const status = section.querySelector('[data-knowledge-status]');
+    if (status) {
+      status.classList.remove('is-error');
+      status.querySelector('[data-knowledge-retry]')?.remove();
+    }
 
     try {
       const [response] = await Promise.all([
@@ -709,8 +721,19 @@
       renderGraph(section, graphData);
     } catch (error) {
       if (status) {
-        status.textContent = `Wissensnetz konnte nicht geladen werden: ${error.message}`;
+        status.textContent = `Wissensnetz konnte nicht geladen werden: ${error.message} `;
         status.classList.add('is-error');
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'knowledge-network__retry';
+        retry.dataset.knowledgeRetry = 'true';
+        retry.textContent = 'Erneut versuchen';
+        retry.addEventListener('click', () => {
+          status.textContent = 'Wissensnetz wird geladen …';
+          void loadNetwork(section);
+        }, { once: true });
+        status.append(retry);
+        retry.focus({ preventScroll: true });
       }
     }
   }

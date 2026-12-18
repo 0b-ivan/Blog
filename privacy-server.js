@@ -56,7 +56,11 @@ const BLOCKED_PATHS = [
   /^\/archive\/.*\.md$/
 ];
 
+// One footer for every view: the same links in the same order, whatever the
+// page template brought along (Startseite, relative impressum.html, ...).
 const FOOTER_META_LINKS = [
+  '<a href="/archive">Archiv</a>',
+  '<a href="/rss.xml">RSS</a>',
   '<a href="/about">About</a>',
   '<a href="/datenschutz">Datenschutz</a>',
   '<a href="/impressum">Impressum</a>'
@@ -151,6 +155,35 @@ function addStatusNavigation(html) {
   );
 }
 
+// Snippets, Glossar and Wissensnetz are three views of the same knowledge
+// base: one "Wissen" entry in the nav (a disclosure menu on wide screens,
+// the plain links inline once the nav wraps on small screens).
+const KNOWLEDGE_LINKS = ['/snippets/', '/glossary', '/knowledge'];
+
+function groupKnowledgeNavigation(html) {
+  return html.replace(
+    /(<nav\b[^>]*class="[^"]*\bmain-nav\b[^"]*"[^>]*>)([\s\S]*?)(<\/nav>)/gi,
+    (match, openingTag, navigation, closingTag) => {
+      if (navigation.includes('data-nav-group')) return match;
+      const links = KNOWLEDGE_LINKS.map((href) => {
+        const pattern = new RegExp(`\\s*<a\\b[^>]*href="${href.replace(/[/]/g, '\\/')}"[^>]*>[^<]*<\\/a>`, 'i');
+        return (navigation.match(pattern) || [])[0] || '';
+      });
+      if (links.some((link) => !link)) return match;
+      let rest = navigation;
+      for (const link of links) rest = rest.replace(link, '');
+      const group = '\n        <div class="nav-group" data-nav-group>'
+        + '<button type="button" class="nav-group__toggle" aria-expanded="false" aria-controls="nav-group-wissen">Wissen</button>'
+        + `<div class="nav-group__menu" id="nav-group-wissen">${links.map((link) => link.trim()).join('')}</div>`
+        + '</div>';
+      // The group takes the place of the first knowledge link (after Themen).
+      const anchor = rest.match(/<a\b[^>]*href="\/#topics"[^>]*>[^<]*<\/a>/i);
+      const grouped = anchor ? rest.replace(anchor[0], `${anchor[0]}${group}`) : `${group}${rest}`;
+      return `${openingTag}${grouped}${closingTag}`;
+    }
+  );
+}
+
 function addGrepNavigation(html) {
   return html.replace(
     /(<nav\b[^>]*class="[^"]*\bmain-nav\b[^"]*"[^>]*>)([\s\S]*?)(<\/nav>)/gi,
@@ -213,8 +246,8 @@ function moveMetaNavigationToFooter(html) {
       if (/class="[^"]*\bfooter-links\b[^"]*"/i.test(cleanedFooter)) {
         const withMetaLinks = cleanedFooter.replace(
           /(<div\b[^>]*class="[^"]*\bfooter-links\b[^"]*"[^>]*>)([\s\S]*?)(<\/div>)/i,
-          (_linksMatch, linksOpeningTag, links, linksClosingTag) =>
-            `${linksOpeningTag}${links.trimEnd()}\n        ${FOOTER_META_LINKS}\n      ${linksClosingTag}`
+          (_linksMatch, linksOpeningTag, _links, linksClosingTag) =>
+            `${linksOpeningTag}\n        ${FOOTER_META_LINKS}\n      ${linksClosingTag}`
         );
         return `${openingTag}${withMetaLinks}${closingTag}`;
       }
@@ -241,7 +274,7 @@ function hardenHtml(html) {
   return addNavigationCueAssets(
     addKernelGrepAssets(
       moveMetaNavigationToFooter(
-        addGrepNavigation(addStatusNavigation(localizeBrowserDependencies(html)))
+        groupKnowledgeNavigation(addGrepNavigation(addStatusNavigation(localizeBrowserDependencies(html))))
       )
     )
   );
@@ -429,7 +462,6 @@ function registerRoutes(app) {
   app.use('/vendor/markdown-it', vendorStatic('markdown-it/dist/browser'));
   app.use('/vendor/force-graph', vendorStatic('force-graph/dist'));
   app.use('/vendor/medium-zoom', vendorStatic('medium-zoom/dist'));
-  app.use('/vendor/rive', vendorStatic('@rive-app/canvas'));
   app.use('/vendor/mermaid', vendorStatic('mermaid/dist'));
   app.use('/vendor/highlight', vendorStatic('@highlightjs/cdn-assets'));
 

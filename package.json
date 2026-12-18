@@ -43,7 +43,6 @@
   "dependencies": {
     "@highlightjs/cdn-assets": "11.11.1",
     "@resvg/resvg-wasm": "2.6.2",
-    "@rive-app/canvas": "2.42.2",
     "epub-gen-memory": "1.1.2",
     "express": "^5.3.0",
     "force-graph": "1.51.4",
