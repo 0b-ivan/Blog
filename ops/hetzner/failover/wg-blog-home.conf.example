@@ -1,0 +1,13 @@
+# Heim-Peer (K3s-Knoten). Nach /etc/wireguard/wg-blog.conf, chmod 600.
+# Anleitung: docs/failover-home-peer.md
+[Interface]
+Address = 10.88.10.2/32
+PrivateKey = <privater Schlüssel Heim-Peer>
+
+[Peer]
+# Hetzner-Hub
+PublicKey = <öffentlicher Schlüssel Hetzner>
+Endpoint = 159.69.116.250:51821
+AllowedIPs = 10.88.10.1/32
+# hält das NAT/Conntrack des Heimrouters offen, Hetzner kann nur so zurück
+PersistentKeepalive = 25
