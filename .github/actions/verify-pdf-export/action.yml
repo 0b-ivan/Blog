@@ -1,0 +1,26 @@
+name: Verify public PDF export
+description: Stößt über die öffentliche API ein LaTeX-PDF an, wartet auf den Cache und prüft den Download.
+
+inputs:
+  base-url:
+    description: Öffentliche Basis-URL, z. B. https://staging-blog.obivan.org
+    required: true
+  slug:
+    description: Artikel-Slug für den Smoke-Test. Leer = erster veröffentlichter Artikel in posts/.
+    required: false
+    default: ''
+  label:
+    description: Umgebungsname für die Logausgabe
+    required: false
+    default: public
+
+runs:
+  using: composite
+  steps:
+    - name: Verify LaTeX PDF export
+      shell: bash
+      env:
+        BASE_URL: ${{ inputs.base-url }}
+        PDF_SMOKE_SLUG: ${{ inputs.slug }}
+        LABEL: ${{ inputs.label }}
+      run: bash "${GITHUB_ACTION_PATH}/verify.sh"

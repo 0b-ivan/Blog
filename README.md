@@ -119,14 +119,17 @@ Details stehen in `docs/deployment.md`.
 
 ## Runtime
 
-Production startet den Blog über `seo-server.js`. Die Server-Schichten bauen aufeinander auf:
+Production startet den Blog über `app.js`:
 
 ```text
-server.js
-  -> enhanced-server.js
-  -> privacy-server.js
-  -> seo-server.js
+app.js                 Composition Root: eine Express-App, eine HTML-Pipeline
+  seo-server.js        robots.txt, Sitemap, Redirects, SEO-Kontext
+  privacy-server.js    Security-Header, Vendor-Assets, API-Proxys, statische Seiten
+  enhanced-server.js   Archiv, Historie, Tags, Versions-Footer
+  server.js            Markdown-Rendering, Artikel, RSS, Downloads, Healthcheck
 ```
+
+Jede Route ist genau einmal registriert. HTML-Antworten laufen über `res.html()`; die Transformationen (Hardening, SEO-Head, Staging-Marker) stehen in fester Reihenfolge in `app.js`. Kein Modul überschreibt `res.send`.
 
 Staging verwendet zusätzlich `staging-server.js`, um die Umgebung sichtbar zu kennzeichnen.
 
@@ -150,7 +153,7 @@ infra/                   Ansible, K3s, Kustomize und Flux
 ops/                     Betrieb, Hetzner und Obsidian LiveSync
 docs/                    Technische Dokumentation
 .github/workflows/       CI/CD und Promotion
-seo-server.js            Production-Einstiegspunkt
+app.js                   Production-Einstiegspunkt
 staging-server.js        Staging-Einstiegspunkt
 docker-compose.yml       Lokale Umgebung
 docker-compose.prod.yml  Hetzner-Standby

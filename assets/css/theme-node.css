@@ -1,0 +1,534 @@
+/*
+ * NODE terminal mode (monochrome dark), active via html[data-theme="node"].
+ * Rules follow docs/node-terminal-design-system.md (0b-ivan/inx-4x-pro):
+ * #000 surface, #fff ink and 1px lines, monospace, no accents, grays,
+ * gradients, glow, shadows, radii or decorative motion. Selection = inversion.
+ * Deliberately blunt: one override layer instead of touching every component,
+ * so new components are monochrome by default.
+ */
+
+/* Toggle button, visible in both modes */
+.theme-toggle {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 0.72rem/1 ui-monospace, Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Narrow headers (980px pages with Status link + search) overflowed with the
+   toggle; tighten the gaps a little instead of shrinking the target. */
+.site-header:has(.theme-toggle) {
+  gap: 1rem;
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Up to small-laptop width: logo and toggle on row one, full-width nav on
+   row two, so the toggle never pushes the nav out of the header (it did
+   between 621 and 1100px) or eats the scrolling nav on phones. */
+@media (max-width: 1100px) {
+  .site-header:has(.theme-toggle) {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+  }
+
+  .site-header .theme-toggle {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .site-header:has(.theme-toggle) .main-nav {
+    order: 3;
+    flex: 1 0 100%;
+  }
+
+  .site-header.has-nav-overflow:has(.theme-toggle)::after {
+    top: auto;
+    height: 2.6rem;
+  }
+}
+
+html[data-theme="node"] {
+  --node-ink: #fff;
+  --node-paper: #000;
+  --node-font: ui-monospace, Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --bg: #000;
+  --bg-soft: #000;
+  --text: #fff;
+  --muted: #fff;
+  --line: #fff;
+  --accent: #fff;
+  --accent-2: #fff;
+  --card: #000;
+  --surface-border: #fff;
+  --radius-card: 0;
+  --shadow-soft: none;
+  --shadow-raised: none;
+  --typewriter-font: var(--node-font);
+  color-scheme: dark;
+  background: #000;
+}
+
+/* Base: everything black on white lines, monospace, flat */
+html[data-theme="node"] body {
+  background: #000 !important;
+  color: #fff !important;
+  font-family: var(--node-font) !important;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+html[data-theme="node"] body *,
+html[data-theme="node"] body *::before,
+html[data-theme="node"] body *::after {
+  border-color: #fff !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-family: var(--node-font) !important;
+  backdrop-filter: none !important;
+  animation: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html[data-theme="node"] body *::before,
+html[data-theme="node"] body *::after {
+  background-image: none !important;
+}
+
+html[data-theme="node"] .site-header.has-nav-overflow::after {
+  background-color: #000 !important;
+  color: #fff !important;
+}
+
+html[data-theme="node"] body *:not(svg):not(svg *):not(img):not(video):not(canvas) {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #fff !important;
+}
+
+/* Text is never dimmed: NODE has no grays */
+html[data-theme="node"] body *:not(img):not(video):not(canvas) {
+  opacity: 1;
+}
+
+/* Decoration off: grids, glows, scanlines, cover art, hero ornaments */
+html[data-theme="node"] .bg-grid,
+html[data-theme="node"] .bg-radial,
+html[data-theme="node"] .terminal-post::after,
+html[data-theme="node"] .terminal-post--article::before,
+html[data-theme="node"] .terminal-content::after,
+html[data-theme="node"] .article-hero::before,
+html[data-theme="node"] .article-hero::after,
+html[data-theme="node"] .article-hero__prompt,
+html[data-theme="node"] .article-hero__credit,
+html[data-theme="node"] .reading-progress__bubble-gloss,
+html[data-theme="node"] .reading-progress__rive,
+html[data-theme="node"] .logo::before {
+  display: none !important;
+}
+
+/* Surfaces that must stay opaque (sticky/overlay) get black, not transparent */
+html[data-theme="node"] .site-header,
+html[data-theme="node"] .terminal-post,
+html[data-theme="node"] .terminal-chrome,
+html[data-theme="node"] .kernel-grep-overlay__panel,
+html[data-theme="node"] [role="dialog"],
+html[data-theme="node"] [role="tooltip"],
+html[data-theme="node"] .glossary-tooltip,
+html[data-theme="node"] .reading-progress__toggle,
+html[data-theme="node"] dialog {
+  background-color: #000 !important;
+}
+
+html[data-theme="node"] .skip-link {
+  background-color: #000 !important;
+  border: 2px solid #fff !important;
+}
+
+/* Lines instead of boxes */
+html[data-theme="node"] .site-header {
+  border: 0 !important;
+  border-bottom: 1px solid #fff !important;
+}
+
+html[data-theme="node"] .post-card,
+html[data-theme="node"] .topic,
+html[data-theme="node"] .operator-card,
+html[data-theme="node"] .legal-card,
+html[data-theme="node"] .hero-profile {
+  border-width: 0 0 1px !important;
+  border-style: solid !important;
+  transform: none !important;
+}
+
+html[data-theme="node"] .terminal-post {
+  border: 1px solid #fff !important;
+}
+
+html[data-theme="node"] .terminal-chrome {
+  border-bottom: 1px solid #fff !important;
+}
+
+html[data-theme="node"] .terminal-dot {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html[data-theme="node"] .terminal-dot::before {
+  background: #000 !important;
+  border: 1px solid #fff !important;
+}
+
+html[data-theme="node"] .terminal-dot:hover::before,
+html[data-theme="node"] .terminal-dot[aria-pressed="true"]::before {
+  background: #fff !important;
+}
+
+html[data-theme="node"] .terminal-post--article .terminal-content {
+  padding-top: 1.5rem;
+}
+
+/* Labels: CAPS with tracking; prose normal */
+html[data-theme="node"] .eyebrow,
+html[data-theme="node"] .meta,
+html[data-theme="node"] .article-meta,
+html[data-theme="node"] .main-nav a,
+html[data-theme="node"] .tag-chip,
+html[data-theme="node"] .terminal-title {
+  font-size: 12px !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+}
+
+html[data-theme="node"] h1,
+html[data-theme="node"] .article-hero .article-title {
+  font-size: clamp(22px, 6vw, 34px) !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-theme="node"] h2,
+html[data-theme="node"] h3 {
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-theme="node"] .terminal-content h2,
+html[data-theme="node"] .post-content h2 {
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid #fff !important;
+}
+
+/* Article hero: text-first, readable excerpt, no cover */
+html[data-theme="node"] .article-hero__excerpt {
+  display: block !important;
+  max-width: 70ch;
+  font-size: 1rem !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+}
+
+html[data-theme="node"] .article-hero {
+  border-bottom: 1px solid #fff !important;
+}
+
+/* Links: underlined, inverted on hover */
+html[data-theme="node"] a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+html[data-theme="node"] a:hover {
+  background-color: #fff !important;
+  color: #000 !important;
+}
+
+html[data-theme="node"] a:hover * {
+  color: #000 !important;
+}
+
+html[data-theme="node"] .main-nav a,
+html[data-theme="node"] .logo,
+html[data-theme="node"] .post-card,
+html[data-theme="node"] .post-card a {
+  text-decoration: none;
+}
+
+/* Selection / current state = inversion plus text marker */
+html[data-theme="node"] .main-nav a[aria-current="page"],
+html[data-theme="node"] .topic.is-active,
+html[data-theme="node"] .tag-chip[aria-pressed="true"],
+html[data-theme="node"] button[aria-pressed="true"]:not(.terminal-dot),
+html[data-theme="node"] .tag-chip.is-active,
+html[data-theme="node"] [aria-selected="true"],
+html[data-theme="node"] ::selection {
+  background-color: #fff !important;
+  color: #000 !important;
+}
+
+html[data-theme="node"] .main-nav a[aria-current="page"]::before {
+  content: ">\00a0";
+}
+
+/* Controls: flat, bracketed feel, 44px targets */
+html[data-theme="node"] button,
+html[data-theme="node"] .btn,
+html[data-theme="node"] input,
+html[data-theme="node"] select,
+html[data-theme="node"] textarea {
+  border: 1px solid #fff !important;
+  background-color: #000 !important;
+  color: #fff !important;
+}
+
+html[data-theme="node"] .btn,
+html[data-theme="node"] .main-nav a,
+html[data-theme="node"] .tag-chip {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+html[data-theme="node"] .btn::before {
+  content: "[\00a0";
+}
+
+html[data-theme="node"] .btn::after {
+  content: "\00a0]";
+}
+
+html[data-theme="node"] .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transform: none !important;
+}
+
+html[data-theme="node"] button:disabled,
+html[data-theme="node"] [aria-disabled="true"] {
+  border-style: dashed !important;
+}
+
+/* Focus: 2px white outline, 3px offset; black inside inverted elements */
+html[data-theme="node"] :focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 3px !important;
+}
+
+html[data-theme="node"] .main-nav a[aria-current="page"]:focus-visible {
+  outline-offset: 3px !important;
+}
+
+/* Code: framed, no syntax colours */
+html[data-theme="node"] pre {
+  border: 1px solid #fff !important;
+}
+
+html[data-theme="node"] :not(pre) > code {
+  outline: 1px solid #fff;
+  outline-offset: 0;
+  padding: 0 0.25em;
+}
+
+/* Glossary terms: dotted underline that survives line wraps */
+html[data-theme="node"] abbr,
+html[data-theme="node"] .glossary-term {
+  border-bottom: 0 !important;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.18em;
+}
+
+html[data-theme="node"] hr {
+  border: 0 !important;
+  border-top: 1px solid #fff !important;
+}
+
+/* Media: content images stay as published; decorative SVG strokes go white */
+html[data-theme="node"] svg [stroke]:not([stroke="none"]) {
+  stroke: #fff;
+}
+
+html[data-theme="node"] .article-meta__icon {
+  stroke: #fff !important;
+  fill: none !important;
+}
+
+/* Reading progress: fraction as text, bar as solid white */
+html[data-theme="node"] .reading-progress__bar,
+html[data-theme="node"] .reading-progress__bubble-fill {
+  background-color: #fff !important;
+}
+
+/* Stillness: content is visible without JS, no reveal motion */
+html[data-theme="node"] .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html[data-theme="node"] *,
+html[data-theme="node"] *::before,
+html[data-theme="node"] *::after {
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* "alle N Tags anzeigen": a real button with room around the label. */
+html[data-theme="node"] .topic-show-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 12px !important;
+}
+
+/* Graph legends: type by shape and fill, matching the canvas drawing in
+   theme.js (filled square = this article, filled circle = article,
+   hollow circle = tag, hollow square = category). */
+html[data-theme="node"] .knowledge-graph__legend i,
+html[data-theme="node"] .knowledge-network__legend i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fff !important;
+  border-radius: 50% !important;
+}
+
+html[data-theme="node"] i[data-shape="current"],
+html[data-theme="node"] i[data-shape="category"] {
+  border-radius: 0 !important;
+}
+
+html[data-theme="node"] i[data-shape="current"],
+html[data-theme="node"] i[data-shape="article"] {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .knowledge-graph__legend,
+html[data-theme="node"] .knowledge-network__legend {
+  font-size: 12px !important;
+}
+
+/* Publication heatmap: activity by size of a white square, not by shade. */
+html[data-theme="node"] .publication-heatmap rect {
+  fill: #000;
+  stroke: #fff;
+  stroke-width: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+html[data-theme="node"] .publication-heatmap .heat-1,
+html[data-theme="node"] .publication-heatmap .heat-2,
+html[data-theme="node"] .publication-heatmap .heat-3,
+html[data-theme="node"] .publication-heatmap .heat-4 {
+  fill: #fff;
+}
+
+html[data-theme="node"] .publication-heatmap .heat-1 { transform: scale(0.4); }
+html[data-theme="node"] .publication-heatmap .heat-2 { transform: scale(0.6); }
+html[data-theme="node"] .publication-heatmap .heat-3 { transform: scale(0.8); }
+
+html[data-theme="node"] .heatmap-legend i {
+  border: 1px solid #fff !important;
+}
+
+html[data-theme="node"] .heatmap-legend .heat-1,
+html[data-theme="node"] .heatmap-legend .heat-2,
+html[data-theme="node"] .heatmap-legend .heat-3,
+html[data-theme="node"] .heatmap-legend .heat-4 {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .heatmap-legend .heat-1 { transform: scale(0.4); }
+html[data-theme="node"] .heatmap-legend .heat-2 { transform: scale(0.6); }
+html[data-theme="node"] .heatmap-legend .heat-3 { transform: scale(0.8); }
+
+html[data-theme="node"] .radar-grid polygon,
+html[data-theme="node"] .radar-grid line {
+  stroke: #fff;
+  stroke-opacity: 0.35;
+}
+
+html[data-theme="node"] .radar-area {
+  fill: none;
+  stroke: #fff;
+}
+
+html[data-theme="node"] .category-radar text {
+  fill: #fff;
+}
+
+/* Article diagrams (SVG files, Mermaid): they are content with their own
+   palette. Rewriting every asset is out of scope, so NODE mode desaturates
+   them and pushes contrast (navy goes near-black, pastel lines near-white)
+   and frames them as a figure. Photos and screenshots keep their colour. */
+html[data-theme="node"] .terminal-content img[src$=".svg"],
+html[data-theme="node"] .terminal-content .mermaid svg {
+  filter: grayscale(1) contrast(1.35) brightness(1.05);
+}
+
+html[data-theme="node"] .terminal-content img[src$=".svg"] {
+  border: 1px solid #fff !important;
+  padding: 0.5rem;
+  background-color: #000 !important;
+}
+
+/* Pseudo-element text and fills that the universal rule does not reach. */
+html[data-theme="node"] body *::before,
+html[data-theme="node"] body *::after {
+  color: #fff !important;
+}
+
+html[data-theme="node"] .reading-progress__bubble-fill::before {
+  background-color: #fff !important;
+}
+
+html[data-theme="node"] .article-metric[data-tooltip]::after {
+  background-color: #000 !important;
+  color: #fff !important;
+  border: 1px solid #fff !important;
+}
+
+/* Photos: theme.js swaps in the on-demand ASCII render (/ascii/...).
+   Anything without one (external or SVG content) falls back to grayscale. */
+html[data-theme="node"] img[data-ascii-src] {
+  background-color: #000 !important;
+}
+
+html[data-theme="node"] .terminal-content img:not([src$=".svg"]),
+html[data-theme="node"] .profile-photo:not([src$=".svg"]) {
+  filter: grayscale(1);
+}
+
+/* Cover as an ASCII block at the top of the hero (text-first, never
+   behind text). */
+html[data-theme="node"] .terminal-post--has-cover .article-hero::before {
+  display: block !important;
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  height: clamp(9rem, 24vw, 16rem);
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #fff !important;
+  background-image: var(--article-cover-ascii, none) !important;
+  background-position: var(--article-cover-focus, center);
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 1;
+}
