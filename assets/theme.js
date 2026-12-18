@@ -20,12 +20,90 @@
   };
   const resolve = () => stored() || (media && media.matches ? 'node' : 'light');
 
+  const isNode = () => root.dataset.theme === 'node';
+
+  const syncToggle = (button) => {
+    const node = isNode();
+    // Name the action, not the state: in dark mode the button offers HELL.
+    button.textContent = node ? '[ HELL ]' : '[ DUNKEL ]';
+    button.setAttribute('aria-label', node ? 'Hellen Modus einschalten' : 'Dunkelmodus einschalten');
+    button.title = node ? 'Zum hellen Modus wechseln' : 'Zum Dunkelmodus (NODE) wechseln';
+  };
+
   const apply = (theme) => {
+    const changed = root.dataset.theme !== theme;
     root.dataset.theme = theme;
     root.style.colorScheme = theme === 'node' ? 'dark' : 'light';
-    globalThis.document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(theme === 'node'));
-    });
+    globalThis.document.querySelectorAll('[data-theme-toggle]').forEach(syncToggle);
+    if (changed) {
+      globalThis.document.dispatchEvent(new globalThis.CustomEvent('kn-themechange', { detail: { theme } }));
+    }
+  };
+
+  // Canvas graphs (force-graph) cannot be restyled with CSS. They ask this
+  // helper for colours and, in NODE mode, draw monochrome shapes instead of
+  // coloured dots: type is encoded by shape and fill, never by colour.
+  const alphaOf = (color) => {
+    const match = /rgba\([^)]*,\s*([\d.]+)\s*\)/i.exec(String(color || ''));
+    return match ? Number(match[1]) : 1;
+  };
+  let labelBoxes = [];
+  globalThis.KernelTheme = {
+    isNode,
+    ink: (lightColor) => (isNode() ? '#fff' : lightColor),
+    link: (lightColor) => {
+      if (!isNode()) return lightColor;
+      const alpha = alphaOf(lightColor);
+      if (alpha >= 0.5) return '#fff';
+      if (alpha < 0.05) return 'rgba(255,255,255,0.04)';
+      return 'rgba(255,255,255,0.3)';
+    },
+    // Start each frame with the node discs as occupied space, so labels are
+    // not drawn across other nodes either.
+    resetLabels: (nodes = [], relSize = 0) => {
+      labelBoxes = nodes
+        .filter((node) => Number.isFinite(node.x) && Number.isFinite(node.y))
+        .map((node) => {
+          const r = Math.sqrt(Number(node.val) || 1) * relSize;
+          return { x: node.x - r, y: node.y - r, width: r * 2, height: r * 2, node };
+        });
+    },
+    // Greedy label placement: skip a label that would overlap one drawn earlier
+    // in the same frame (hover/selection still show it via the tooltip).
+    claimLabel: (x, y, width, height, force = false, ownerNode = null) => {
+      const box = { x, y: y - (height / 2), width, height };
+      const overlaps = labelBoxes.some((other) => other.node !== ownerNode && (
+        box.x < other.x + other.width && other.x < box.x + box.width
+        && box.y < other.y + other.height && other.y < box.y + box.height
+      ));
+      if (overlaps && !force) return false;
+      labelBoxes.push(box);
+      return true;
+    },
+    drawNode: (node, ctx, globalScale, radius, color) => {
+      const dim = alphaOf(color) < 0.5;
+      const r = Math.max(radius, 2.2);
+      ctx.save();
+      ctx.lineWidth = 1.4 / globalScale;
+      ctx.strokeStyle = '#fff';
+      ctx.fillStyle = '#fff';
+      if (dim) ctx.setLineDash([2 / globalScale, 2 / globalScale]);
+      ctx.beginPath();
+      if (node.type === 'current' || node.type === 'category') {
+        const side = node.type === 'current' ? r * 2.3 : r * 1.8;
+        ctx.rect(node.x - (side / 2), node.y - (side / 2), side, side);
+      } else {
+        ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
+      }
+      // Filled: this article and other articles. Hollow: tags and categories.
+      if (!dim && (node.type === 'current' || node.type === 'article')) ctx.fill();
+      else {
+        ctx.fillStyle = '#000';
+        ctx.fill();
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   };
 
   apply(resolve());
@@ -45,9 +123,7 @@
     button.type = 'button';
     button.className = 'theme-toggle';
     button.dataset.themeToggle = '';
-    button.setAttribute('aria-label', 'Dunkelmodus');
-    button.setAttribute('aria-pressed', String(root.dataset.theme === 'node'));
-    button.textContent = '[ DUNKEL ]';
+    syncToggle(button);
     button.addEventListener('click', () => {
       const next = root.dataset.theme === 'node' ? 'light' : 'node';
       try {
