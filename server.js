@@ -1085,8 +1085,14 @@ function registerRoutes(app, options = {}) {
   const pdfWarmedAt = new Map();
   const PDF_WARM_INTERVAL_MS = 10 * 60 * 1000;
 
+  // Opt-in: every article view would otherwise queue a LaTeX render, and a
+  // crawler walking all posts saturates the serialized PDF service. The old
+  // layered server never reached this code (its /posts route shadowed it), so
+  // production behaviour stays "off" unless explicitly enabled.
+  const prewarmPdf = String(options.prewarmPdf ?? process.env.PDF_PREWARM ?? '').toLowerCase() === 'true';
+
   function warmPdfInBackground(slug) {
-    if (!pdfServiceUrl) return;
+    if (!prewarmPdf || !pdfServiceUrl) return;
     const now = Date.now();
     if (now - (pdfWarmedAt.get(slug) || 0) < PDF_WARM_INTERVAL_MS) return;
     pdfWarmedAt.set(slug, now);
