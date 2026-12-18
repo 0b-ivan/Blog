@@ -631,7 +631,13 @@ html[data-theme="node"] .terminal-content .footnotes,
 html[data-theme="node"] .terminal-content > p *:not(code),
 html[data-theme="node"] .terminal-content > ul *:not(code),
 html[data-theme="node"] .terminal-content > ol *:not(code),
-html[data-theme="node"] .legal-card p,
+html[data-theme="node"] .legal-card p:not(.eyebrow),
 html[data-theme="node"] .legal-card li {
   font-family: var(--reading-font) !important;
+}
+
+html[data-theme="node"] .about:has(h1),
+html[data-theme="node"] .legal-card:has(> h1) {
+  padding-inline: 0 !important;
+  border: 0 !important;
 }
