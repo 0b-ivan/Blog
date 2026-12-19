@@ -59,6 +59,22 @@ describe('glossary', () => {
     expect(html).toMatch(/<abbr[^>]+data-glossary-key="OPML"[^>]*>OPML<\/abbr>/);
   });
 
+  it('explains DNS terms once, including inflected labels, and preserves code', async () => {
+    await fs.writeFile(
+      path.join(tempDir, '2026-12-19-dns.md'),
+      '---\ntitle: DNS\ndate: 2026-12-19\n---\n\nDNS over HTTPS (DoH), DNS over TLS (DoT). Verweise in CNAME und SVCB-Einträgen. ' +
+      'Mit 512 MB RAM im WLAN. Ein Codebeispiel: `NXDOMAIN`. Danach NXDOMAIN im Text.\n',
+      'utf8'
+    );
+
+    const [post] = await readPosts(tempDir);
+    for (const key of ['DoH', 'DoT', 'CNAME', 'SVCB', 'RAM', 'WLAN', 'NXDOMAIN']) {
+      expect(post.html.split(`data-glossary-key="${key}"`)).toHaveLength(2);
+    }
+    expect(post.html).toContain('>SVCB-Einträgen</abbr>');
+    expect(post.html).toContain('<code>NXDOMAIN</code>');
+  });
+
   it('keeps prose after fenced code searchable even when the code contains fence syntax', () => {
     const markdown = [
       '```js',
@@ -77,6 +93,10 @@ describe('glossary', () => {
   it('covers representative terms from active and archived blog posts', async () => {
     const root = path.join(__dirname, '..');
     const expectedByPost = {
+      'posts/2026-12-19-ostrich-selbst-gehosteter-dns-filter.md': [
+        'DoH', 'DoT', 'WLAN', 'IPv4', 'CNAME', 'SVCB', 'AGPL-3.0', 'RAM',
+        'NextDNS', 'Quad9', 'OISD', 'StevenBlack', 'DNS-Resolver', 'Blockliste', 'GeoIP', 'Pi-hole', 'Prefetch'
+      ],
       'archive/2026-08-04-systemd-timer-statt-cron.md': ['Cron', 'Observability', 'Logging'],
       'archive/2026-08-12-cloudflare-tunnel-haerten.md': ['mTLS', 'Rate Limiting', 'Break-Glass-Zugang'],
       'archive/2026-08-18-zero-downtime-mit-compose.md': ['Healthcheck', 'Reverse Proxy', 'Cutover'],
