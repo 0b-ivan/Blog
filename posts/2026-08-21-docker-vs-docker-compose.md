@@ -45,7 +45,7 @@ snippets:
     description: Baut das lokale Image und veröffentlicht Port 8080.
     type: Compose-Beispiel
     language: yaml
-cover_query: docker deployment devops orchestration
+cover_query: docker compose container orchestration microservices stack
 cover_provider: pixabay
 cover_provider_id: '3155973'
 cover_image: /assets/covers/2026-08-21-docker-vs-docker-compose.jpg

@@ -184,6 +184,43 @@ describe('series-aware cover diversity', () => {
     expect(selection.skipReason).toContain('semantically acceptable');
   });
 
+  it('explains why an article was skipped, including the best rejected candidate', () => {
+    const reports = [{
+      postPath: 'posts/docker.md',
+      title: 'Docker',
+      series: '',
+      candidates: [
+        {
+          ...candidate(1, 11, 100, 'mailbox, red, mail, postbox, metal, container'),
+          heroRejected: false,
+          semanticMismatch: true,
+          resolverMismatch: true,
+          reasons: ['-45 missing subject anchor: docker']
+        },
+        {
+          ...candidate(2, 12, 60, 'docker, logo, icon'),
+          heroRejected: true,
+          heroRejectReasons: ['logo/icon artwork: logo, icon']
+        },
+        {
+          ...candidate(3, 13, 55, 'ship, port'),
+          heroRejected: false,
+          semanticMismatch: true,
+          articleMismatch: true
+        }
+      ]
+    }];
+
+    const [selection] = chooseDiverseCovers(reports);
+    expect(selection.skipped).toBe(true);
+    expect(selection.skipDiagnosis).toContain('3 Kandidaten');
+    expect(selection.skipDiagnosis).toContain('1× Hero-Gate');
+    expect(selection.skipDiagnosis).toContain('1× Subject/Intent/Avoid');
+    expect(selection.skipDiagnosis).toContain('1× E5 Artikel-Abstand');
+    expect(selection.skipDiagnosis).toContain('#11');
+    expect(selection.skipDiagnosis).toContain('missing subject anchor');
+  });
+
   it('can select a valid semantic candidate beyond the old top-5 window', () => {
     const candidates = [
       { ...candidate(1, 1, 99, 'wrong one'), semanticMismatch: true },

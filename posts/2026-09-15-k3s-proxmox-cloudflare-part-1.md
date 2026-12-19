@@ -74,7 +74,7 @@ snippets:
       Kubernetes DNS-Namen.
     type: Shellskript
     language: bash
-cover_query: server datacenter infrastructure network cloud container cluster kubernetes
+cover_query: kubernetes cluster network tunnel cloud connection
 cover_provider: pixabay
 cover_provider_id: '6532831'
 cover_image: /assets/covers/2026-09-15-k3s-proxmox-cloudflare-part-1.jpg
