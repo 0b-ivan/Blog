@@ -15,6 +15,8 @@ services:
       # HAProxy (teilt den Namespace), nur für cloudflared auf dem Host
       - "127.0.0.1:1889:8080"
       - "127.0.0.1:8404:8404"
+      # Tracker (Standby-Entscheidung für blog-standby.service auf dem Host)
+      - "127.0.0.1:8405:8405"
     volumes:
       # liegt außerhalb von Git, enthält den privaten Schlüssel
       - ${WG_CONFIG:-/opt/blog-failover/wg-blog.conf}:/etc/wireguard/wg-blog.conf:ro
