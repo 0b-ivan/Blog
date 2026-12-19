@@ -16,6 +16,12 @@
       "Blocklisten"
     ]
   },
+  "Caddy": {
+    "full": "Caddy",
+    "short": "Webserver, der Anfragen als Reverse Proxy an andere Dienste weiterleiten kann.",
+    "description": "Bei Ostrich nimmt Caddy die HTTPS-Verbindung entgegen und leitet die DNS-Anfrage intern weiter. Die Messzeit für diesen Weg enthält auch die Verarbeitung durch Caddy.",
+    "aliases": []
+  },
   "CNAME": {
     "full": "Canonical Name",
     "short": "DNS-Eintrag, der einen Namen als Alias für einen anderen Domainnamen festlegt.",
@@ -25,6 +31,12 @@
       "CNAME-Einträge",
       "CNAME-Einträgen"
     ]
+  },
+  "CPU": {
+    "full": "Central Processing Unit",
+    "short": "Prozessor, der die Anweisungen eines Programms ausführt.",
+    "description": "Ein Prozessor kann mehrere Kerne haben. Eine Last von 70 Prozent eines Kerns bedeutet deshalb bei einem Rechner mit mehreren Kernen deutlich weniger als 70 Prozent der gesamten Rechenleistung.",
+    "aliases": []
   },
   "DNS-Resolver": {
     "full": "DNS-Resolver",
@@ -70,6 +82,14 @@
       "IPv4-Adressen"
     ]
   },
+  "MiB": {
+    "full": "Mebibyte",
+    "short": "Einheit für Datenmengen. Ein MiB entspricht 1.048.576 Byte.",
+    "description": "Ein Mebibyte enthält 1.024 mal 1.024 Byte. Ein Megabyte (MB) steht dagegen für 1.000.000 Byte. Der Unterschied ist beim Vergleich von Speicherangaben wichtig.",
+    "aliases": [
+      "Mebibyte"
+    ]
+  },
   "NextDNS": {
     "full": "NextDNS",
     "short": "DNS-Dienst, bei dem sich Filterregeln für Werbung, Tracker und schädliche Domains festlegen lassen.",
@@ -94,6 +114,12 @@
       "oisd big"
     ]
   },
+  "Ostrich": {
+    "full": "Ostrich",
+    "short": "Selbst gehosteter DNS-Filter in Rust, der Anfragen an Werbe- und Trackingdomains blockiert.",
+    "description": "Ostrich prüft DNS-Anfragen gegen eigene Regeln und Blocklisten. Bei erlaubten Anfragen kann der Dienst die Antwort aus seinem Cache liefern oder einen weiteren DNS-Resolver fragen.",
+    "aliases": []
+  },
   "Pi-hole": {
     "full": "Pi-hole",
     "short": "Selbst gehosteter DNS-Filter, der Anfragen an gesperrte Domains im Netzwerk blockiert.",
@@ -105,6 +131,15 @@
     "short": "Erneuert häufig abgefragte DNS-Einträge kurz vor Ablauf ihrer Gültigkeit.",
     "description": "Fragt ein Gerät eine häufig genutzte Domain ab, kann der Resolver den Eintrag schon vor Ablauf seiner Gültigkeit im Hintergrund erneuern. Damit liegt die neue Antwort bei der nächsten Anfrage oft schon vor.",
     "aliases": []
+  },
+  "Python": {
+    "full": "Python",
+    "short": "Programmiersprache, die sich unter anderem für Skripte und automatisierte Tests eignet.",
+    "description": "Beim Lasttest von Ostrich öffnet ein Python-Programm mehrere Verbindungen, sendet DNS-Anfragen und misst die Antwortzeiten. Wie schnell dieses Programm Anfragen senden kann, beeinflusst den gemessenen Durchsatz.",
+    "aliases": [
+      "Python-Client",
+      "Python-Prozess"
+    ]
   },
   "Quad9": {
     "full": "Quad9",
@@ -145,6 +180,16 @@
     "description": "Im WLAN verbindet sich etwa ein Handy per Funk mit einem Access Point. Beim Wechsel ins Mobilfunknetz kann sich die öffentliche IP-Adresse ändern, die der DNS-Server sieht.",
     "aliases": [
       "WLANs"
+    ]
+  },
+  "x86_64": {
+    "full": "64-Bit-Architektur der x86-Familie",
+    "short": "Prozessorarchitektur, die unter anderem auf vielen Servern mit Intel- und AMD-Prozessoren zum Einsatz kommt.",
+    "description": "Für diese Architektur erstellte Programme lassen sich auf einem Raspberry Pi mit ARM-Prozessor nicht direkt ausführen. Für den Pi benötigt Ostrich deshalb einen eigenen Build.",
+    "aliases": [
+      "x86_64-Server",
+      "x86-64",
+      "AMD64"
     ]
   }
 }
