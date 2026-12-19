@@ -32,5 +32,5 @@ test('lightbox shows the coloured original in dark mode', async ({ page }, testI
   const zoomed = page.locator('body > img.medium-zoom-image--opened').last();
   await expect(zoomed).not.toHaveAttribute('src', /\/ascii\//, { timeout: 5000 });
   await expect(page.locator('body > img.medium-zoom-image--opened')).toHaveCount(2);
-  expect(await zoomed.evaluate((img) => getComputedStyle(img).filter)).toBe('none');
+  expect(await zoomed.evaluate((img) => window.getComputedStyle(img).filter)).toBe('none');
 });
