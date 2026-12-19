@@ -26,10 +26,10 @@ search_queries:
     maxRank: 3
   - query: Kann ein selbst gehosteter DNS-Filter auf einem Raspberry Pi Zero laufen?
     maxRank: 3
-cover_query: dns server network infrastructure internet security firewall
+cover_query: network cables internet security shield privacy
 cover_subject: >-
-  a small server and network cables in a quiet home network setup, realistic
-  technical photography
+  network cables and a shield symbol for internet privacy, realistic technical
+  photography
 cover_avoid: 'readable text, logos, people, bird, animal, dramatic sci-fi effects'
 cover_focus: center
 ---
