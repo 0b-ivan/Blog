@@ -131,3 +131,38 @@ describe('PDF render cache', () => {
     expect(pdfRenderState(post).ready).toBe(true);
   });
 });
+
+describe('PDF warmup', () => {
+  it('renders the newest posts sequentially and survives failures', async () => {
+    const { warmPdfCache } = require('../pdf-export-server');
+    const posts = ['a', 'b', 'c'].map((slug) => ({ slug: `warm-${slug}`, version: 1, updatedAt: '2026-12-19' }));
+    let running = 0;
+    let maxRunning = 0;
+    const compileImpl = globalThis.vi.fn(async (post) => {
+      running += 1;
+      maxRunning = Math.max(maxRunning, running);
+      await delay(1);
+      running -= 1;
+      if (post.slug === 'warm-b') throw new Error('boom');
+      return Buffer.from('%PDF-warm');
+    });
+
+    const result = await warmPdfCache({
+      count: 3,
+      readPostsImpl: async () => posts,
+      compileImpl
+    });
+
+    expect(result).toEqual({ warmed: 2, failed: 1 });
+    expect(maxRunning).toBe(1);
+    expect(pdfRenderState(posts[0]).ready).toBe(true);
+    expect(pdfRenderState(posts[1]).ready).toBe(false);
+  });
+
+  it('does nothing when disabled', async () => {
+    const { warmPdfCache } = require('../pdf-export-server');
+    const readPostsImpl = globalThis.vi.fn();
+    await expect(warmPdfCache({ count: 0, readPostsImpl })).resolves.toEqual({ warmed: 0, failed: 0 });
+    expect(readPostsImpl).not.toHaveBeenCalled();
+  });
+});
