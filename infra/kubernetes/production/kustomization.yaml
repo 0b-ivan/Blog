@@ -16,7 +16,7 @@ images:
   - name: ghcr.io/0b-ivan/kernel-notes-status
     newTag: 325d76066edeca62c754bd7fb200e37b3711d962
   - name: ghcr.io/0b-ivan/kernel-notes-content
-    newTag: f3b38845072a5118e77ea0c6c8103e8978af7e41
+    newTag: c3632288cb8e37d7130356e3761c0f07a375bec8
 replicas:
   - name: blog
     count: 3
