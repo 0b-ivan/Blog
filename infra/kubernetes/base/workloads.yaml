@@ -133,6 +133,10 @@ spec:
               value: http://pdf:8092
             - name: STATUS_SERVICE_URL
               value: http://kube-status:8080/status
+            # Failover-Verlauf vom Tracker auf Hetzner (über WireGuard, optional;
+            # ohne Antwort entfällt der Block). Staging überschreibt env=staging.
+            - name: FAILOVER_STATUS_URL
+              value: http://10.88.10.1:8405/failover?env=production
             - name: ANALYTICS_SERVICE_URL
               value: http://analytics:8080
           readinessProbe:

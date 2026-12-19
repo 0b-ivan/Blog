@@ -12,6 +12,15 @@ patches:
       group: apps
       version: v1
       kind: Deployment
+      name: blog
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/5/value
+        value: http://10.88.10.1:8405/failover?env=staging
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
       name: pdf
     patch: |-
       - op: replace

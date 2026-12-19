@@ -5,14 +5,76 @@ const orchestrator = document.getElementById('status-orchestrator');
 const build = document.getElementById('status-build');
 const updated = document.getElementById('status-updated');
 const workloads = document.getElementById('status-workloads');
+const origin = document.getElementById('status-origin');
+const failoverSection = document.getElementById('failover-section');
+const failoverOrigins = document.getElementById('failover-origins');
+const failoverEvents = document.getElementById('failover-events');
 const refresh = document.getElementById('status-refresh');
 const chaosSection = document.getElementById('chaos-experiment-section');
 const chaosExperiment = document.getElementById('chaos-experiment');
 
-function labelStatus(value) {
+const ORIGIN_LABELS = { k3s: 'Heim-Cluster (K3s)', hetzner: 'Hetzner-Fallback', none: 'Kein Origin erreichbar' };
+const ORIGIN_STATE_LABELS = { up: 'Erreichbar', down: 'Nicht erreichbar', unknown: 'Unbekannt' };
+
+function labelStatus(value, failover) {
+  if (value === 'degraded' && failover?.activeOrigin === 'hetzner') return 'Fallback aktiv: Hetzner liefert aus';
   if (value === 'operational') return 'Alle Systeme betriebsbereit';
   if (value === 'degraded') return 'Eingeschränkter Betrieb';
   return 'Status nicht verfügbar';
+}
+
+function formatDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '–';
+  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'medium' }).format(date);
+}
+
+function formatSpan(milliseconds) {
+  const seconds = Math.round(Number(milliseconds) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) return '–';
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ${seconds % 60} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function renderFailover(failover) {
+  if (!failover || !Array.isArray(failover.origins)) {
+    failoverSection.hidden = true;
+    failoverOrigins.innerHTML = '';
+    failoverEvents.innerHTML = '';
+    return;
+  }
+  failoverSection.hidden = false;
+  const cards = failover.origins.map((item) => `
+    <article class="status-card status-card--${item.state === 'up' ? 'operational' : 'degraded'}">
+      <span class="status-label">${escapeHtml(ORIGIN_LABELS[item.name] || item.name)}</span>
+      <strong>${escapeHtml(ORIGIN_STATE_LABELS[item.state] || ORIGIN_STATE_LABELS.unknown)}</strong>
+    </article>`);
+  cards.push(`
+    <article class="status-card">
+      <span class="status-label">Letztes Failover</span>
+      <strong>${failover.lastFailoverAt ? formatDateTime(failover.lastFailoverAt) : 'Keines erfasst'}</strong>
+    </article>
+    <article class="status-card">
+      <span class="status-label">Letztes Failback</span>
+      <strong>${failover.lastFailbackAt ? formatDateTime(failover.lastFailbackAt) : 'Keines erfasst'}</strong>
+    </article>`);
+  failoverOrigins.innerHTML = cards.join('');
+
+  const text = {
+    failover: 'Failover: Hetzner übernimmt',
+    failback: 'Failback: Heim-Cluster liefert wieder aus',
+    outage: 'Ausfall: kein Origin erreichbar',
+    recovery: 'Hetzner liefert wieder aus'
+  };
+  failoverEvents.innerHTML = failover.events.length
+    ? failover.events.map((event) => `
+      <li class="status-event status-event--${escapeHtml(event.type)}">
+        <time datetime="${escapeHtml(event.at)}">${formatDateTime(event.at)}</time>
+        <span>${escapeHtml(text[event.type] || event.type)}${event.type === 'failback' && event.durationMs ? ` (nach ${formatSpan(event.durationMs)} Fallback)` : ''}</span>
+      </li>`).join('')
+    : '<li class="status-event">Keine Umschaltungen erfasst.</li>';
 }
 
 function formatEnvironment(value) {
@@ -151,8 +213,10 @@ async function loadStatus() {
     const buildInfo = buildResponse.ok ? await buildResponse.json() : {};
 
     const state = statusResponse.ok ? status.status : 'unavailable';
-    overall.textContent = labelStatus(state);
+    overall.textContent = labelStatus(state, status.failover);
     dot.dataset.state = state;
+    origin.textContent = status.failover ? (ORIGIN_LABELS[status.failover.activeOrigin] || '–') : '–';
+    renderFailover(status.failover);
     environment.textContent = formatEnvironment(status.environment);
     orchestrator.textContent = status.orchestrator || 'K3s';
     build.textContent = buildInfo.version || '–';
