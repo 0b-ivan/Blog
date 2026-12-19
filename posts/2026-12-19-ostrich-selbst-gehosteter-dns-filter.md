@@ -26,22 +26,18 @@ search_queries:
     maxRank: 3
   - query: Kann ein selbst gehosteter DNS-Filter auf einem Raspberry Pi Zero laufen?
     maxRank: 3
+# Pixabay-Suchvorgaben für ein Ersatzbild. Das aktive Titelbild ist KI-generiert.
 cover_query: network cables internet security shield privacy
 cover_subject: >-
   network cables and a shield symbol for internet privacy, realistic technical
   photography
 cover_avoid: 'readable text, logos, people, bird, animal, dramatic sci-fi effects'
 cover_focus: center
-cover_provider: pixabay
-cover_provider_id: '5213398'
+cover_provider: openai
 cover_image: /assets/covers/2026-12-19-ostrich-selbst-gehosteter-dns-filter.jpg
-cover_alt: 'Eine Hand hält eine vernetzte Kugel mit einem Schutzschild.'
-cover_score: 85
-cover_credit: by geralt via Pixabay
-cover_credit_url: 'https://pixabay.com/illustrations/security-professional-hand-keep-5213398/'
-cover_source_url: 'https://pixabay.com/illustrations/security-professional-hand-keep-5213398/'
-cover_license: Pixabay Content License
-cover_license_url: 'https://pixabay.com/service/license-summary/'
+cover_alt: >-
+  Ein Strauß steckt seinen Schnabel zwischen die Netzwerkkabel eines Switches
+  im Serverschrank.
 ---
 
 Eigentlich hätte ich einfach NextDNS nehmen können.
