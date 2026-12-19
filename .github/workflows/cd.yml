@@ -297,8 +297,8 @@ jobs:
 
           # Der Hetzner-Fallback ruht (docker pause), solange K3s denselben Stand
           # ausliefert. Für den Deploy aufwecken und den Controller anhalten.
-          touch /var/tmp/blog-standby.hold || true
-          trap 'rm -f /var/tmp/blog-standby.hold' EXIT
+          touch /var/tmp/blog-standby.hold.production || true
+          trap 'rm -f /var/tmp/blog-standby.hold.production' EXIT
           docker unpause kernel-notes-blog 2>/dev/null || true
           ARCHIVE="/tmp/kernel-notes-content-${COMMIT_SHA}.tgz"
           STAGE="/tmp/kernel-notes-content-${COMMIT_SHA}"
@@ -390,8 +390,8 @@ jobs:
 
           # Der Hetzner-Fallback ruht (docker pause), solange K3s denselben Stand
           # ausliefert. Für den Deploy aufwecken und den Controller anhalten.
-          touch /var/tmp/blog-standby.hold || true
-          trap 'rm -f /var/tmp/blog-standby.hold' EXIT
+          touch /var/tmp/blog-standby.hold.production || true
+          trap 'rm -f /var/tmp/blog-standby.hold.production' EXIT
           docker unpause kernel-notes-blog 2>/dev/null || true
           BLOG_VERSION="$6"
           BLOG_RELEASE_NAME="$(printf '%s' "$7" | base64 -d)"

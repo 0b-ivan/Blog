@@ -5,25 +5,28 @@
 # nicht mehr gilt. Fällt der Tracker aus oder ist die Antwort unklar, läuft der
 # Container. Der Controller setzt nie etwas anderes als pause/unpause.
 #
-# Während eines Deploys setzt cd.yml /var/tmp/blog-standby.hold; solange die
-# Datei jünger als 30 Minuten ist, bleibt der Container in Betrieb.
+# Während eines Deploys setzt cd.yml (bzw. das Staging-Deploy-Skript)
+# /var/tmp/blog-standby.hold.<env>; solange die Datei jünger als 30 Minuten ist,
+# bleibt der Container dieser Umgebung in Betrieb. Eine Datei je Umgebung, damit
+# ein fertiger Deploy nicht die Sperre eines laufenden anderen aufhebt.
 set -u
 
 TRACKER="${TRACKER_URL:-http://127.0.0.1:8405}"
-HOLD="${HOLD_FILE:-/var/tmp/blog-standby.hold}"
+HOLD_PREFIX="${HOLD_PREFIX:-/var/tmp/blog-standby.hold}"
 INTERVAL="${INTERVAL:-0.25}"
 
 # env:container
 TARGETS="production:kernel-notes-blog staging:kernel-notes-staging-blog"
 
 held() {
-  [ -f "$HOLD" ] && [ -z "$(find "$HOLD" -mmin +30 2>/dev/null)" ]
+  hold="$HOLD_PREFIX.$1"
+  [ -f "$hold" ] && [ -z "$(find "$hold" -mmin +30 2>/dev/null)" ]
 }
 
 apply() {
   env="$1"; container="$2"
   desired=run
-  if ! held; then
+  if ! held "$env"; then
     body="$(curl -fsS --max-time 0.5 "$TRACKER/standby?env=$env" 2>/dev/null || true)"
     case "$body" in *'"desired":"pause"'*) desired=pause ;; esac
   fi
