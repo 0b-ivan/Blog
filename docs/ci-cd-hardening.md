@@ -14,18 +14,25 @@ Ergebnis des Workflow-Reviews vom 2026-12-18. Der erste Teil beschreibt, was im 
   - `.github/actions/hetzner-ssh`: Deploy-Key und gepinnte `known_hosts`
 - **Pinning auch für Composite Actions.** `action-integrity.yml` prüft jetzt auch `.github/actions/**/action.yml`.
 
-## Bewusst nicht umgesetzt: Build-once-promote Staging → Production
+## Build-once-promote Staging → Production
 
-Staging und Production bauen Blog-, Search- und PDF-Image weiterhin getrennt. Ein Retag der Staging-Images wäre falsch, weil sie
+**Stufe 1 (Entkopplung, umgesetzt):** Die Software-Images (`kernel-notes-blog`, `-search`, `-pdf`) enthalten weder Artikel, Snippets, Cover, History noch Archiv. Content ist ein eigenes Artefakt (`kernel-notes-content`, `Dockerfile.content`) und kommt überall auf demselben Weg ins Laufzeitsystem:
 
-1. `posts/`, `snippets/` und den Suchindex enthalten, also auch Artikel, die noch nicht veröffentlicht sind, und
-2. `BUILD_VERSION=x.y.z-staging.N` fest einbacken.
+- K3s Production und K3s Staging: Init-Container kopiert das Content-Image in ein `emptyDir`, das die Pods read-only mounten (`content-*-patch.yaml`). Staging baut das Content-Image in `cd-staging.yml` aus dem `staging`-Branch.
+- Hetzner Production: Content-Volumes, per `cd.yml` synchronisiert (neu: `kernel-notes-blog-covers` inkl. `article-covers.css`, erreichbar über `ARTICLE_COVERS_CSS`). Ein Full-Deploy synchronisiert die Volumes immer mit.
+- Hetzner Staging: Service `content` kopiert das Content-Image nach `./content`.
 
-Voraussetzung für einen sicheren Promote (eigener Folge-PR):
+Version, Release-Name und Release-Datum sind Laufzeit-Konfiguration: `/build-info.json` wird aus der im Image eingebackenen Datei plus den Variablen `BLOG_VERSION`, `BLOG_RELEASE_NAME` und `BLOG_RELEASED_AT` zusammengesetzt (`lib/build-info.js`). Staging setzt `BLOG_VERSION=x.y.z-staging.N` über das ConfigMap `blog-build-info` (K3s) bzw. `STAGING_BLOG_VERSION` (Hetzner), nicht mehr per Build-Arg.
 
-- Content vollständig aus den Software-Images nehmen. Production liefert Content bereits über `kernel-notes-content` per Init-Container aus; Staging und der Search-Index müssen denselben Weg gehen.
-- Version und Umgebung zur Laufzeit setzen (Env oder ConfigMap) statt per Build-Arg.
-- Danach baut nur noch `cd-staging.yml`. Release-PRs pinnen die in Staging verifizierten Digests, und `cd-k8s-production.yml` schreibt sie nur noch in den GitOps-State. `cd.yml` (Hetzner) übernimmt die K3s-Pins bereits.
+**Einmalig auf Hetzner:** `ops/hetzner/staging/deploy-forced-command.sh` nach `/usr/local/sbin/blog-staging-deploy` neu installieren (siehe Kopfkommentar im Skript), bevor die Änderung nach `staging` gemergt wird. Das alte Skript kennt weder Content-Image noch Version und würde den Staging-Fallback zurückrollen.
+
+**Stufe 2 (Promotion, umgesetzt):** Nur `cd-staging.yml` baut Software-Images (Tag = Quell-SHA, ein SHA für Blog, Search, PDF und Status).
+
+1. *Release schneiden* (`release-production.yml`): liest die SHA aus `infra/kubernetes/staging/kustomization.yaml`, verlangt, dass alle vier Images dieselbe SHA tragen, und dass die image-relevanten Dateien (Dockerfiles, `assets` ohne Content, `config`, `lib`, `templates`, `rag`, `status-monitor`, Root-`*.js`/`*.html`, `package*.json`) zwischen dieser SHA und dem Staging-Tip identisch sind. Sonst bricht der Release ab, bis `Deploy Staging` für den neuesten Commit durch ist. Dann schreibt er die SHA in `infra/kubernetes/production/kustomization.yaml` und setzt die Zeile `# promoted-release: vX.Y.Z staging-sha <sha>`.
+2. *Deploy* (`cd-k8s-production.yml`): baut nichts. Es prüft, dass jede geänderte Pin eine 40-stellige SHA ist, dass das Image in GHCR existiert und dass der Marker zur `VERSION` passt (ein veralteter Pin in `main` kann Production so nicht zurückrollen). Dann veröffentlicht es die Pins nach `production-gitops` und setzt `BLOG_VERSION`, `BLOG_RELEASE_NAME` und `BLOG_RELEASED_AT` als Env des Blog-Deployments. Eine reine Versionsänderung startet die Pods neu.
+3. *Hetzner* (`cd.yml`): übernimmt die Pins und dieselben Env-Werte aus `production-gitops`.
+
+Nur noch der einmalige Content-Bootstrap (`kernel-notes-content`) baut in `cd-k8s-production.yml`. Content wird weiterhin unabhängig über Publications ausgeliefert.
 
 ## Anleitung: PAT durch GitHub App ersetzen
 
