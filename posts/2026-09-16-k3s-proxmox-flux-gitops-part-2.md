@@ -97,7 +97,7 @@ snippets:
       Request nach main.
     type: Shellskript
     language: bash
-cover_query: kubernetes cluster git repository pipeline deployment automation
+cover_query: server datacenter infrastructure network cloud container cluster kubernetes
 cover_provider: pixabay
 cover_provider_id: '2001090'
 cover_image: /assets/covers/2026-09-16-k3s-proxmox-flux-gitops-part-2.jpg

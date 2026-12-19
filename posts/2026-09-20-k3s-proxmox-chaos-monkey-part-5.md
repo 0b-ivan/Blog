@@ -36,7 +36,7 @@ search_queries:
     maxRank: 1
   - query: Wie teste ich 500 ms Latenz von Blog zu Search mit Chaos Mesh?
     maxRank: 1
-cover_query: kubernetes cluster resilience outage failure recovery
+cover_query: monkey ape primate chimpanzee macaque
 cover_provider: pixabay
 cover_provider_id: '6626792'
 cover_image: /assets/covers/2026-09-20-k3s-proxmox-chaos-monkey-part-5.jpg
