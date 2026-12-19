@@ -322,7 +322,7 @@ const VISUAL_INTENTS = [
     requiredGroups: [
       ['monitoring', 'outage', 'incident', 'failure', 'reliability', 'resilience', 'recovery']
     ],
-    avoid: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon', 'animal', 'wildlife', 'zoo', 'mammal', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'interface', 'gui', 'police', 'surveillance', 'cctv', 'cityscape']
+    avoid: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon', 'animal', 'wildlife', 'zoo', 'mammal', 'radar', 'radome', 'antenna', 'satellite', 'telescope', 'observatory', 'weather', 'meteorology', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'interface', 'gui', 'police', 'surveillance', 'cctv', 'cityscape']
   },
   {
     key: 'chaos-engineering',
@@ -340,7 +340,7 @@ const VISUAL_INTENTS = [
     requiredGroups: [
       ['monitoring', 'outage', 'incident', 'failure', 'reliability', 'resilience', 'observability']
     ],
-    avoid: ['police', 'surveillance', 'cctv', 'cityscape', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'touch', 'finger', 'school', 'university', 'exam', 'examination', 'chemistry', 'chemical', 'laboratory', 'medical', 'business', 'management', 'sales', 'marketing']
+    avoid: ['radar', 'radome', 'antenna', 'satellite', 'telescope', 'observatory', 'weather', 'meteorology', 'police', 'surveillance', 'cctv', 'cityscape', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'touch', 'finger', 'school', 'university', 'exam', 'examination', 'chemistry', 'chemical', 'laboratory', 'medical', 'business', 'management', 'sales', 'marketing']
   },
   {
     key: 'regression-testing',
@@ -536,8 +536,11 @@ function subjectAnchors(data = {}, query = '') {
 function subjectAliasTokens(anchor, intent = null) {
   const aliases = new Set([anchor]);
 
+  // A multi-word alias ("virtual machine") is a phrase: its parts only count
+  // together. Otherwise "virtual" alone turns VR/abstract art into a Proxmox hit.
   for (const related of SUBJECT_ALIAS_OVERRIDES[anchor] || []) {
-    for (const token of tokensFrom(related)) aliases.add(canonicalSubjectToken(token));
+    const parts = tokensFrom(related).map(canonicalSubjectToken).filter(Boolean);
+    if (parts.length) aliases.add(parts.join(' '));
   }
 
   // Intent groups validate the scene separately. Subject aliases stay
@@ -576,6 +579,7 @@ function subjectAnchorEvidence(hitTokens, anchors, intent = null) {
   for (const anchor of anchors) {
     const aliases = subjectAliasTokens(anchor, intent);
     const hit = aliases.find((token) => {
+      if (token.includes(' ')) return token.split(' ').every((part) => canonicalHits.has(part));
       if (!canonicalHits.has(token)) return false;
 
       if (token === anchor) {

@@ -1197,6 +1197,30 @@ describe('Pixabay cover resolver', () => {
     expect(hit('database, server, storage, network, datacenter, hosting, cluster, node').semanticMismatch).toBe(false);
   });
 
+  it('treats multi-word aliases as phrases (no VR art for Proxmox) and rejects radar scenes for Chaos Engineering', () => {
+    const k3s = {
+      title: 'K3s auf Proxmox – Teil IV: Production ist nicht gleich Hochverfügbarkeit',
+      category: 'DevOps',
+      cover_query: 'kubernetes proxmox server datacenter infrastructure'
+    };
+    const k3sHit = (tags) => scoreHit({ tags, imageWidth: 1920, imageHeight: 1080 }, k3s, k3s.cover_query);
+    expect(k3sHit('virtual reality, metaverse, futuristic, technology, network, virtual, space, cloud').semanticMismatch).toBe(true);
+    expect(k3sHit('abstract, technology, digital, circle, futuristic, network, virtual, system').semanticMismatch).toBe(true);
+    expect(k3sHit('proxmox, virtual machine, hypervisor, server, datacenter').semanticMismatch).toBe(false);
+
+    const chaos = {
+      title: 'Chaos Monkey ist kein Zufall: Chaos Engineering systematisch testen',
+      category: 'DevOps',
+      tags: ['Chaos-Engineering', 'Kubernetes', 'Resilience', 'Observability']
+    };
+    const radar = scoreHit({
+      tags: 'portugal, radar, radome, dome, observatory, weather, meteorology, monitoring, infrastructure',
+      imageWidth: 1920,
+      imageHeight: 1080
+    }, chaos);
+    expect(radar.semanticMismatch).toBe(true);
+  });
+
   it('rejects literal keyword collisions for systemd, Docker, VPC, RSS and Chaos Engineering', () => {
     const systemd = {
       title: 'systemd Services sauber betreiben',
