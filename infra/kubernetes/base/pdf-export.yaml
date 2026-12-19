@@ -28,6 +28,8 @@ spec:
               value: "120000"
             - name: PDF_CACHE_MAX_ENTRIES
               value: "4"
+            - name: PDF_WARMUP_COUNT
+              value: "4"
           readinessProbe:
             httpGet:
               path: /healthz
