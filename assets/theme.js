@@ -175,6 +175,14 @@
       for (const record of records) {
         record.addedNodes.forEach((added) => {
           if (added.nodeType !== 1) return;
+          // medium-zoom clones the opened image into <body> for its sharp
+          // original (data-zoom-src). It must stay the coloured original, so
+          // it loses the twin marker instead of being swapped back to dots.
+          if (added.matches('img[data-ascii-src]') && added.parentNode === globalThis.document.body) {
+            added.removeAttribute('data-ascii-src');
+            added.style.imageRendering = '';
+            return;
+          }
           if (added.matches('img[data-ascii-src]')) swapImage(added);
           added.querySelectorAll?.('img[data-ascii-src]').forEach(swapImage);
         });
