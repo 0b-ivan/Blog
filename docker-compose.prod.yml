@@ -69,6 +69,9 @@ services:
       POST_HISTORY_DIR: /content/post-history
       SEARCH_SERVICE_URL: http://search:8090/search
       PDF_SERVICE_URL: http://pdf:8092
+      # Failover-Tracker (ops/hetzner/failover). Ohne laufenden Failover-Stack
+      # bleibt die Statusseite im Zustand "nicht verfügbar".
+      STATUS_SERVICE_URL: http://blog-failover-wg:8405/status?env=production
     depends_on:
       search:
         condition: service_started

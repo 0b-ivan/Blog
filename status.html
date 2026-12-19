@@ -55,6 +55,10 @@
             <strong id="status-environment">–</strong>
           </article>
           <article class="status-card">
+            <span class="status-label">Liefert aus</span>
+            <strong id="status-origin">–</strong>
+          </article>
+          <article class="status-card">
             <span class="status-label">Orchestrator</span>
             <strong id="status-orchestrator">K3s</strong>
           </article>
@@ -69,11 +73,22 @@
         </div>
       </section>
 
+      <section class="status-section" id="failover-section" hidden>
+        <div class="status-section-heading">
+          <div>
+            <p class="eyebrow">Failover</p>
+            <h2>Origin und Umschaltungen</h2>
+          </div>
+        </div>
+        <div class="status-meta-grid" id="failover-origins"></div>
+        <ol class="status-events" id="failover-events"></ol>
+      </section>
+
       <section class="status-section">
         <div class="status-section-heading">
           <div>
             <p class="eyebrow">Workloads</p>
-            <h2>Kubernetes Readiness</h2>
+            <h2>Workload Readiness</h2>
           </div>
           <button type="button" class="status-refresh" id="status-refresh">Aktualisieren</button>
         </div>

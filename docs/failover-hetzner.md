@@ -57,6 +57,15 @@ docker compose pull && docker compose up -d
 - Die Antwort trägt `X-Kernel-Notes-Origin: k3s` oder `hetzner`.
 - Statistik: `curl http://127.0.0.1:8404/` auf dem Hetzner-Host.
 
+## Statusseite und Failover-Verlauf
+
+Der Dienst `tracker` (`ops/hetzner/failover/tracker`, Port 8405 im WireGuard-Namespace) liest alle 2 s die HAProxy-Stats (`/;csv`), bestimmt den aktiven Origin (`k3s`, `hetzner`, `none`) und schreibt jede Umschaltung mit Zeitpunkt in ein Ereignislog (`failover`, `failback` mit Dauer des Fallbacks, `outage`, `recovery`; max. 50, persistent im Volume `tracker-data`). Prod und Staging haben getrennte Logs (`?env=production|staging`).
+
+- `GET /status`: Payload im Format von `kube-status` plus Block `failover`. Der Standby-Blog auf Hetzner nutzt ihn als `STATUS_SERVICE_URL` (`docker-compose.prod.yml`, `ops/hetzner/staging/docker-compose.yml`). Dadurch zeigt `/status` dort „Fallback aktiv“ statt „Status nicht verfügbar“.
+- `GET /failover`: nur der Block. Die K3s-Blogs lesen ihn optional über WireGuard (`FAILOVER_STATUS_URL=http://10.88.10.1:8405/failover`) und ergänzen ihn in `/api/kubernetes-status`. Fehlt die Antwort, entfällt der Block.
+- Veröffentlicht werden nur Rollen (`k3s`/`hetzner`), Zustände und Zeitpunkte. `lib/kubernetes-status.js` filtert alles andere heraus.
+- Der Port 8405 wird nicht auf dem Host veröffentlicht. Nach dem Ausrollen: `install.sh <SHA>` erneut ausführen, damit das Compose-Projekt den Tracker startet, danach den Standby-Blog neu erzeugen (`docker compose up -d` in `/opt/Blog`).
+
 ## Client-IP
 
 cloudflared setzt `CF-Connecting-IP` mit der echten Besucher-IP. HAProxy übernimmt sie in `X-Forwarded-For` und `X-Real-IP` und lässt `CF-Connecting-IP` unverändert. Beide Origins sehen damit dieselben Header wie beim bisherigen direkten Tunnel nach K3s. Die Quell-IP auf Paketebene (Hetzner bzw. Knoten nach NodePort-SNAT) ist bewusst egal.
