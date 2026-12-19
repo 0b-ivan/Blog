@@ -410,6 +410,15 @@ html[data-theme="node"] *::after {
   scroll-behavior: auto !important;
 }
 
+/* medium-zoom only finishes opening/closing on `transitionend`. With the
+   blanket `transition: none` above that event never fires and the image
+   view cannot be closed. A 1ms transition is visually instant but fires it. */
+html[data-theme="node"] .medium-zoom-overlay,
+html[data-theme="node"] .medium-zoom-image {
+  transition-property: opacity, transform !important;
+  transition-duration: 1ms !important;
+}
+
 /* "alle N Tags anzeigen": a real button with room around the label. */
 html[data-theme="node"] .topic-show-more {
   display: inline-flex;
