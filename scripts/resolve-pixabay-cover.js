@@ -73,8 +73,11 @@ const SUBJECT_ALIAS_OVERRIDES = {
 };
 
 const SUBJECT_ALIAS_CONTEXT = {
-  cluster: ['kubernetes', 'container', 'server', 'cloud', 'computer', 'network', 'infrastructure', 'orchestration', 'hosting', 'virtualization'],
-  container: ['kubernetes', 'docker', 'server', 'cloud', 'software', 'devops', 'orchestration', 'cluster'],
+  // Generic words such as "cloud", "network" or "server" also describe balloons
+  // in the sky or rows of mailboxes, so they cannot legitimise a vague alias
+  // like "cluster" or "container" on their own.
+  cluster: ['kubernetes', 'container', 'orchestration', 'virtualization', 'datacenter', 'hosting', 'infrastructure', 'devops'],
+  container: ['kubernetes', 'docker', 'devops', 'orchestration', 'deployment', 'virtualization'],
   service: ['linux', 'server', 'daemon', 'systemd', 'monitoring', 'logs', 'process', 'software'],
   process: ['linux', 'server', 'daemon', 'systemd', 'service', 'software'],
   feed: ['rss', 'reader', 'aggregator', 'browser', 'subscription', 'articles', 'syndication', 'news'],
@@ -88,6 +91,12 @@ const SUBJECT_ALIAS_CONTEXT = {
 };
 
 const SUBJECT_EXACT_CONTEXT = {
+  // "Chaos Monkey" is a tool name, not an animal. A literal monkey photo only
+  // counts when the hit also carries technical resilience vocabulary.
+  monkey: [
+    'chaos', 'resilience', 'reliability', 'outage', 'failure', 'incident',
+    'kubernetes', 'infrastructure', 'server', 'monitoring', 'devops', 'software'
+  ],
   docker: [
     'software', 'devops', 'deployment', 'container', 'containers', 'compose',
     'orchestration', 'server', 'cloud', 'code', 'application', 'service'
@@ -117,6 +126,19 @@ const TOPIC_AVOID = {
   doom: ['truck', 'pickup', 'vehicle', 'car', 'chevrolet'],
   shareware: ['truck', 'pickup', 'vehicle', 'car', 'chevrolet']
 };
+
+// Physical motifs that keep colliding with vague infrastructure words
+// (cloud -> sky balloons, mail -> mailboxes). Applied to technical articles
+// that have no visual intent of their own.
+const TECH_CATEGORIES = new Set([
+  'devops', 'engineering', 'aws', 'automation', 'linux', 'security',
+  'self-hosting', 'datenbanken'
+]);
+const TECH_OFFTOPIC_AVOID = [
+  'balloon', 'balloons', 'party', 'celebration', 'birthday', 'wedding',
+  'mailbox', 'mailboxes', 'letterbox', 'postbox', 'postal',
+  'police', 'animal', 'wildlife', 'zoo', 'flower', 'fruit', 'toy'
+];
 
 const VISUAL_INTENTS = [
   {
@@ -284,15 +306,23 @@ const VISUAL_INTENTS = [
   {
     key: 'chaos-monkey',
     priority: 20,
-    pixabayCategory: 'animals',
+    pixabayCategory: 'computer',
     pixabayImageType: 'all',
     markers: ['chaos monkey'],
-    query: 'monkey ape primate chimpanzee macaque',
-    positive: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon'],
-    requiredGroups: [
-      ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon']
+    // Chaos Monkey is Netflix's failure-injection tool. A literal monkey photo
+    // says nothing about the article, so the scene is a resilience/outage one.
+    query: 'server outage failure resilience monitoring incident',
+    queryVariants: [
+      'server failure recovery monitoring reliability',
+      'infrastructure outage incident resilience',
+      'broken server network failure recovery'
     ],
-    avoid: ['error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'interface', 'gui']
+    positive: ['server', 'monitoring', 'outage', 'infrastructure', 'reliability', 'incident', 'failure', 'resilience', 'recovery'],
+    minMatches: 2,
+    requiredGroups: [
+      ['monitoring', 'outage', 'incident', 'failure', 'reliability', 'resilience', 'recovery']
+    ],
+    avoid: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon', 'animal', 'wildlife', 'zoo', 'mammal', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'interface', 'gui', 'police', 'surveillance', 'cctv', 'cityscape']
   },
   {
     key: 'chaos-engineering',
@@ -310,7 +340,7 @@ const VISUAL_INTENTS = [
     requiredGroups: [
       ['monitoring', 'outage', 'incident', 'failure', 'reliability', 'resilience', 'observability']
     ],
-    avoid: ['error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'touch', 'finger', 'school', 'university', 'exam', 'examination', 'chemistry', 'chemical', 'laboratory', 'medical', 'business', 'management', 'sales', 'marketing']
+    avoid: ['police', 'surveillance', 'cctv', 'cityscape', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'touch', 'finger', 'school', 'university', 'exam', 'examination', 'chemistry', 'chemical', 'laboratory', 'medical', 'business', 'management', 'sales', 'marketing']
   },
   {
     key: 'regression-testing',
@@ -880,6 +910,10 @@ function articleProfile(data, query = '') {
   const contextualAvoid = [];
   for (const token of primary) {
     contextualAvoid.push(...(TOPIC_AVOID[token] || []));
+  }
+
+  if (!intent && TECH_CATEGORIES.has(normalizeText(data.category))) {
+    contextualAvoid.push(...TECH_OFFTOPIC_AVOID);
   }
 
   const explicitAvoid = [

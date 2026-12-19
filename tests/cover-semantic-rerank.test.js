@@ -292,18 +292,18 @@ systemctl status example
     expect(emptyTerminal.screenMatches.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('makes a monkey motif outrank a generic red error symbol for Chaos Monkey', () => {
+  it('prefers an outage/resilience scene over a literal monkey photo for Chaos Monkey', () => {
     const prototype = conceptPrototype({ visualIntent: 'chaos-monkey' });
-    const monkey = heroQuality({
-      tags: 'monkey, ape, primate, chimpanzee'
+    const resilience = heroQuality({
+      tags: 'server, outage, failure, monitoring, recovery, infrastructure'
     }, prototype);
-    const error = heroQuality({
-      tags: 'false, error, red, cross, icon, symbol, sign'
+    const monkey = heroQuality({
+      tags: 'animal, celebes crested macaque, nature, wildlife, monkey, mammal'
     }, prototype);
 
-    expect(monkey.score).toBeGreaterThan(error.score);
-    expect(monkey.preferred.length).toBeGreaterThan(0);
-    expect(error.avoided.length).toBeGreaterThan(0);
+    expect(resilience.score).toBeGreaterThan(monkey.score);
+    expect(resilience.preferred.length).toBeGreaterThan(0);
+    expect(monkey.avoided.length).toBeGreaterThan(0);
   });
 
   it('blends semantic relevance with hero quality before heuristics', () => {
