@@ -109,6 +109,15 @@
       "Apache CouchDB"
     ]
   },
+  "CPU-/Memory-Druck": {
+    "full": "CPU and Memory Pressure",
+    "short": "Zustand, in dem Prozessor oder Arbeitsspeicher so stark ausgelastet sind, dass Dienste langsamer werden oder verdrängt werden.",
+    "description": "Bei CPU- oder Memory-Druck konkurrieren Prozesse um knappe Ressourcen. In Chaos-Experimenten wird dieser Druck absichtlich erzeugt, um zu prüfen, wie sich Latenz, Neustarts und Verdrängung verhalten.",
+    "aliases": [
+      "CPU-Druck",
+      "Memory-Druck"
+    ]
+  },
   "CRD": {
     "full": "Custom Resource Definition",
     "short": "Kubernetes-Erweiterung zum Definieren eigener API-Ressourcentypen.",
@@ -316,6 +325,14 @@
       "Paketverlust"
     ]
   },
+  "Performance-Benchmark": {
+    "full": "Performance Benchmark",
+    "short": "Messung, die die Leistung eines Systems unter definierten Bedingungen vergleichbar macht.",
+    "description": "Ein Performance-Benchmark liefert wiederholbare Kennzahlen wie Durchsatz oder Antwortzeit. Ein kurzer Vergleichslauf ersetzt keinen belastbaren Benchmark über längere Zeit.",
+    "aliases": [
+      "Benchmark"
+    ]
+  },
   "PodDisruptionBudget": {
     "full": "PodDisruptionBudget",
     "short": "Kubernetes-Regel, die bei freiwilligen Disruptions eine Mindestverfügbarkeit von Pods schützt.",
@@ -348,6 +365,15 @@
     "aliases": [
       "Readiness-Probe",
       "Readiness Probes"
+    ]
+  },
+  "Recovery-Baseline": {
+    "full": "Recovery Baseline",
+    "short": "Messwerte nach der Wiederherstellung, die als Vergleichspunkt zum Normalzustand dienen.",
+    "description": "Nach einem Experiment wird eine kurze Baseline aufgenommen, um zu sehen, ob Latenz und Fehlerquote wieder auf dem Ausgangsniveau liegen.",
+    "aliases": [
+      "Post-Recovery-Baseline",
+      "Baseline"
     ]
   },
   "ReplicaSet": {
@@ -472,6 +498,14 @@
       "Systemd Timer"
     ]
   },
+  "Tail-Latency": {
+    "full": "Tail Latency",
+    "short": "Antwortzeit der langsamsten Anfragen, etwa das 95. oder 99. Perzentil.",
+    "description": "Die Tail-Latency zeigt, wie schlecht es für die langsamsten Anfragen läuft. Sie reagiert empfindlicher auf Störungen als der Durchschnitt und ist deshalb ein guter Indikator in Chaos-Experimenten.",
+    "aliases": [
+      "Tail Latency"
+    ]
+  },
   "Unit File": {
     "full": "systemd Unit File",
     "short": "Konfigurationsdatei, die einen systemd-Dienst, Timer oder andere Unit beschreibt.",
@@ -489,6 +523,12 @@
     "aliases": [
       "URLs"
     ]
+  },
+  "UTC": {
+    "full": "Coordinated Universal Time",
+    "short": "Weltweit einheitliche Zeitbasis ohne Sommerzeit.",
+    "description": "UTC dient als gemeinsamer Bezugspunkt für Zeitstempel in Logs und Experimenten, damit Ereignisse aus verschiedenen Systemen eindeutig vergleichbar sind.",
+    "aliases": []
   },
   "Zero Downtime": {
     "full": "Zero-Downtime Deployment",

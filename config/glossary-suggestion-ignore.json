@@ -87,5 +87,7 @@
   "MongoDB-Kompatibilität",
   "PostgreSQL-Kompatibilität",
   "-Kompatibilität",
-  "1800 Sekunden"
+  "1800 Sekunden",
+  "0 Restarts",
+  "Stabilität"
 ]

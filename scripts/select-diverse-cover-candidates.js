@@ -130,6 +130,40 @@ function reportPriority(report) {
   };
 }
 
+
+function diagnoseRejections(candidates = []) {
+  const counts = { hero: 0, resolver: 0, article: 0, prototype: 0, heroQuality: 0 };
+  for (const candidate of candidates) {
+    if (candidate.heroRejected) counts.hero += 1;
+    else if (candidate.resolverMismatch) counts.resolver += 1;
+    else if (candidate.articleMismatch) counts.article += 1;
+    else if (candidate.prototypeMismatch) counts.prototype += 1;
+    else if (candidate.heroMismatch) counts.heroQuality += 1;
+    else if (candidate.semanticMismatch) counts.resolver += 1; // pre-E5 reports carry only the merged flag
+  }
+
+  const labels = [
+    [counts.hero, 'Hero-Gate (Größe/Logo)'],
+    [counts.resolver, 'Subject/Intent/Avoid'],
+    [counts.article, 'E5 Artikel-Abstand'],
+    [counts.prototype, 'E5 Konzept'],
+    [counts.heroQuality, 'Hero-Qualität']
+  ].filter(([count]) => count > 0).map(([count, label]) => `${count}× ${label}`);
+
+  const best = [...candidates].sort((a, b) => Number(b.score || 0) - Number(a.score || 0))[0];
+  const bestTags = best ? String(best.tags || '').split(',').slice(0, 6).map((tag) => tag.trim()).join(', ') : '';
+  const bestWhy = best
+    ? (best.heroRejected
+      ? (best.heroRejectReasons || [])[0]
+      : (best.reasons || []).find((reason) => /avoid|mismatch|missing subject/i.test(reason)))
+    : '';
+
+  return [
+    `${candidates.length} Kandidaten: ${labels.join(', ') || 'keine Ablehnungsgründe erfasst'}`,
+    best ? `Bester abgelehnt: #${best.id} (${bestTags})${bestWhy ? ` – ${String(bestWhy).slice(0, 90)}` : ''}` : ''
+  ].filter(Boolean).join(' · ');
+}
+
 function chooseDiverseCovers(reports) {
   const ordered = [...reports].sort((left, right) => {
     const a = reportPriority(left);
@@ -170,7 +204,8 @@ function chooseDiverseCovers(reports) {
         title: report.title,
         series: String(report.series || ''),
         skipped: true,
-        skipReason: 'no candidate passed the hero size/logo hard gates'
+        skipReason: 'no candidate passed the hero size/logo hard gates',
+        skipDiagnosis: diagnoseRejections(candidates)
       });
       continue;
     }
@@ -187,7 +222,8 @@ function chooseDiverseCovers(reports) {
         title: report.title,
         series: String(report.series || ''),
         skipped: true,
-        skipReason: 'no semantically acceptable hero candidate'
+        skipReason: 'no semantically acceptable hero candidate',
+        skipDiagnosis: diagnoseRejections(candidates)
       });
       continue;
     }
@@ -322,6 +358,7 @@ module.exports = {
   candidateAdjustment,
   chooseDiverseCovers,
   containsTerm,
+  diagnoseRejections,
   loadReports,
   motifCluster,
   parseArgs,

@@ -408,6 +408,22 @@ async function proxyKernelGrep(queryValue, limitValue, res, sourceValue = 'syste
   }
 }
 
+// Optional: Failover-Verlauf vom Tracker auf Hetzner (über WireGuard). Fehlt der
+// Dienst oder ist er nicht erreichbar, bleibt der Statusblock einfach weg.
+async function fetchFailoverStatus() {
+  const url = process.env.FAILOVER_STATUS_URL;
+  if (!url) return null;
+  try {
+    const upstream = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(1500)
+    });
+    return upstream.ok ? await upstream.json() : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 async function proxyKubernetesStatus(res) {
   try {
     const target = new URL(process.env.STATUS_SERVICE_URL || 'http://kube-status:8080/status');
@@ -418,6 +434,10 @@ async function proxyKubernetesStatus(res) {
     const payload = await upstream.json();
     if (!upstream.ok) {
       throw new Error(`status service returned HTTP ${upstream.status}`);
+    }
+    if (!payload.failover) {
+      const failover = await fetchFailoverStatus();
+      if (failover) payload.failover = failover;
     }
     res.set('Cache-Control', 'no-store');
     res.status(200).json(sanitizedKubernetesStatus(payload));

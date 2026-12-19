@@ -287,11 +287,11 @@ describe('Pixabay cover resolver', () => {
       tags: ['Chaos-Engineering', 'Kubernetes', 'Resilience']
     });
     expect(chaosMonkeyIntent.key).toBe('chaos-monkey');
-    expect(chaosMonkeyIntent.pixabayCategory).toBe('animals');
+    expect(chaosMonkeyIntent.pixabayCategory).toBe('computer');
     expect(queryCandidates({
       title: 'Chaos Monkey ist kein Zufall: Chaos Engineering systematisch testen',
       tags: ['Chaos-Engineering', 'Kubernetes', 'Resilience']
-    })[0]).toBe('monkey ape primate chimpanzee macaque');
+    })[0]).toBe('server outage failure resilience monitoring incident');
   });
 
   it('does not route every Docker article into the Docker Compose intent', () => {
@@ -1151,27 +1151,88 @@ describe('Pixabay cover resolver', () => {
     expect(intent.matchedMarkers.length).toBeGreaterThan(1);
   });
 
-  it('prefers an actual monkey motif over generic error symbols for Chaos Monkey', () => {
+  it('rejects literal monkey photos and surveillance scenes for Chaos Monkey', () => {
     const article = {
       title: 'Chaos Monkey ist kein Zufall: Chaos Engineering systematisch testen',
       category: 'DevOps',
       tags: ['Chaos-Engineering', 'Kubernetes', 'Resilience', 'Observability']
     };
+    const hit = (tags) => scoreHit({ tags, imageWidth: 1920, imageHeight: 1080 }, article);
 
-    const monkey = scoreHit({
-      tags: 'monkey, ape, primate, chimpanzee, animal',
-      imageWidth: 1920,
-      imageHeight: 1080
-    }, article);
-    const errorIcon = scoreHit({
-      tags: 'error, cross, warning, sign, icon, symbol, interface',
-      imageWidth: 1920,
-      imageHeight: 1080
-    }, article);
+    const outage = hit('server, outage, failure, monitoring, recovery, infrastructure');
+    const monkey = hit('animal, celebes crested macaque, nature, wildlife, monkey, mammal');
+    const police = hit('security, cybersecurity, protection, surveillance, monitoring, police, city');
+    const errorIcon = hit('error, cross, warning, sign, icon, symbol, interface');
 
-    expect(monkey.score).toBeGreaterThan(errorIcon.score);
-    expect(monkey.semanticMismatch).toBe(false);
+    expect(outage.semanticMismatch).toBe(false);
+    expect(monkey.semanticMismatch).toBe(true);
+    expect(police.semanticMismatch).toBe(true);
     expect(errorIcon.semanticMismatch).toBe(true);
+  });
+
+  it('keeps Chaos Monkey series articles (cover_query "monkey") away from literal monkeys', () => {
+    const article = {
+      title: 'K3s auf Proxmox – Teil V: Chaos Monkey gegen meinen eigenen Blog',
+      category: 'DevOps',
+      cover_query: 'monkey ape primate chimpanzee macaque'
+    };
+    const monkey = scoreHit({
+      tags: 'animal, celebes crested macaque, nature, wildlife, monkey, mammal',
+      imageWidth: 1920,
+      imageHeight: 1080
+    }, article, article.cover_query);
+    expect(monkey.semanticMismatch).toBe(true);
+  });
+
+  it('does not let generic cloud/network words turn balloons or mailboxes into K3s covers', () => {
+    const article = {
+      title: 'K3s auf Proxmox – Teil IV: Production ist nicht gleich Hochverfügbarkeit',
+      category: 'DevOps',
+      cover_query: 'kubernetes proxmox server datacenter infrastructure'
+    };
+    const hit = (tags) => scoreHit({ tags, imageWidth: 1920, imageHeight: 1080 }, article, article.cover_query);
+
+    expect(hit('balloon, heart, foil, helium, party, cluster, sky, cloud, blue').semanticMismatch).toBe(true);
+    expect(hit('mailbox, mail, letterbox, postbox, cluster, network, row, container').semanticMismatch).toBe(true);
+    expect(hit('database, server, storage, network, datacenter, hosting, cluster, node').semanticMismatch).toBe(false);
+  });
+
+  it('treats multi-word aliases as phrases (no VR art for Proxmox) and rejects radar scenes for Chaos Engineering', () => {
+    const k3s = {
+      title: 'K3s auf Proxmox – Teil IV: Production ist nicht gleich Hochverfügbarkeit',
+      category: 'DevOps',
+      cover_query: 'kubernetes proxmox server datacenter infrastructure'
+    };
+    const k3sHit = (tags) => scoreHit({ tags, imageWidth: 1920, imageHeight: 1080 }, k3s, k3s.cover_query);
+    expect(k3sHit('virtual reality, metaverse, futuristic, technology, network, virtual, space, cloud').semanticMismatch).toBe(true);
+    expect(k3sHit('abstract, technology, digital, circle, futuristic, network, virtual, system').semanticMismatch).toBe(true);
+    expect(k3sHit('proxmox, virtual machine, hypervisor, server, datacenter').semanticMismatch).toBe(false);
+
+    const chaos = {
+      title: 'Chaos Monkey ist kein Zufall: Chaos Engineering systematisch testen',
+      category: 'DevOps',
+      tags: ['Chaos-Engineering', 'Kubernetes', 'Resilience', 'Observability']
+    };
+    const radar = scoreHit({
+      tags: 'portugal, radar, radome, dome, observatory, weather, meteorology, monitoring, infrastructure',
+      imageWidth: 1920,
+      imageHeight: 1080
+    }, chaos);
+    expect(radar.semanticMismatch).toBe(true);
+  });
+
+  it('does not accept a red metal mailbox as a Docker container metaphor', () => {
+    const article = {
+      title: 'Docker vs. Docker Compose: Was ist der Unterschied?',
+      category: 'DevOps',
+      tags: ['Docker', 'DevOps']
+    };
+    const mailbox = scoreHit({
+      tags: 'mailbox, red, mail, letter, postbox, postal, open, empty, metal, container, flag',
+      imageWidth: 1920,
+      imageHeight: 1080
+    }, article, 'docker deployment devops orchestration');
+    expect(mailbox.semanticMismatch).toBe(true);
   });
 
   it('rejects literal keyword collisions for systemd, Docker, VPC, RSS and Chaos Engineering', () => {

@@ -225,6 +225,8 @@ jobs:
           console.log(`| Kandidat akzeptiert | ${accepted.length} |`);
           console.log(`| Fail-closed / übersprungen | ${skipped.length} |`);
           console.log(`| Mit Subject Anchor | ${anchored.length} |`);
+          const weak = accepted.filter((entry) => Number(entry.rank) > 3 || Number(entry.adjustedScore) < 75);
+          console.log(`| Schwache Treffer (Rang > 3 oder Score < 75) | ${weak.length} |`);
           console.log('');
 
           if (reasonCounts.size) {
@@ -240,7 +242,8 @@ jobs:
             const report = reports.get(selection.postPath) || {};
             const subject = (report.subjectAnchors || []).join(', ') || '–';
             if (selection.skipped) {
-              console.log(`| ${esc(report.title || selection.title || selection.postPath)} | ${esc(subject)} | ⏭ ${esc(selection.skipReason)} | – | – |`);
+              const diagnosis = selection.skipDiagnosis ? `<br>${esc(selection.skipDiagnosis).slice(0, 400)}` : '';
+              console.log(`| ${esc(report.title || selection.title || selection.postPath)} | ${esc(subject)} | ⏭ ${esc(selection.skipReason)}${diagnosis} | – | – |`);
               continue;
             }
 
@@ -250,7 +253,7 @@ jobs:
             const source = candidate.pageURL ? `[Quelle](${candidate.pageURL})` : '';
             const links = [preview, source].filter(Boolean).join(' · ');
             console.log(
-              `| ${esc(report.title || selection.title || selection.postPath)} | ${esc(subject)} | ✅ Rang ${selection.rank} | ${selection.baseScore} → ${selection.adjustedScore} | ${tags}${links ? '<br>' + links : ''} |`
+              `| ${esc(report.title || selection.title || selection.postPath)} | ${esc(subject)} | ✅ Rang ${selection.rank}${Number(selection.rank) > 3 || Number(selection.adjustedScore) < 75 ? ' ⚠️ schwach' : ''} | ${selection.baseScore} → ${selection.adjustedScore} | ${tags}${links ? '<br>' + links : ''} |`
             );
           }
 
