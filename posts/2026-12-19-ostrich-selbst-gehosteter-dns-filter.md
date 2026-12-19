@@ -144,7 +144,7 @@ Dafür habe ich 120 verschiedene, häufig aufgerufene Domains abgefragt. Bei Ost
 
 Ausgerechnet die Anfrage über Ostrich war im Median schneller als die direkte Anfrage an Quad9. Dabei fragt Ostrich selbst bei Quad9 nach. Beim p95 dreht sich das Verhältnis schon wieder um. Die Werte stammen aus getrennten Durchläufen. Wenn ich die beiden Mediane voneinander abziehe, erfahre ich also wenig darüber, wie viel Zeit mich der Filter kostet.
 
-### Noch mal mit zufälligen Namen
+### 200 zufällige DNS-Namen
 
 Im nächsten Durchlauf habe ich bei jedem der vier DNS-Server dieselben 200 zufällig erzeugten Namen unter `example.com` abgefragt. Damit wollte ich die Chance möglichst klein halten, dass einer der Resolver genau diesen Namen schon im Cache hat.
 
