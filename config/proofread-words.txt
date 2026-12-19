@@ -58,3 +58,10 @@ Memcached
 Partitionsschlüssel
 objektrelationales
 ElastiCache-Engines
+Ostrich
+Resolver
+Serve Stale
+Serve
+ARMv
+TikTok
+gehosteten
