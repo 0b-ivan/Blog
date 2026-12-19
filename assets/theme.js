@@ -44,6 +44,14 @@
         img.setAttribute('src', ascii);
       }
       img.dataset.zoomSrc = img.dataset.lightSrc;
+      // Dots stay hard (pixelated) only while upscaled; grayscale renders of
+      // screenshots are at least display size and must be scaled smoothly.
+      if (!img.dataset.asciiSized) {
+        img.dataset.asciiSized = '1';
+        img.addEventListener('load', () => {
+          img.style.imageRendering = img.naturalWidth >= img.clientWidth && img.naturalWidth > 600 ? 'auto' : '';
+        });
+      }
     } else if (img.dataset.lightSrc) {
       img.setAttribute('src', img.dataset.lightSrc);
     }
