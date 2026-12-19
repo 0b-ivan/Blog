@@ -14,6 +14,7 @@ describe('failover tracker', () => {
     expect(tracker.serverUp(rows, 'blog_origins', 'k3s')).toBe(false);
     expect(tracker.serverUp(rows, 'blog_origins', 'hetzner')).toBe(true);
     expect(tracker.serverUp(rows, 'missing', 'k3s')).toBeNull();
+    expect(tracker.serverUp(tracker.parseHaproxyCsv(csv('UP', 'no check')), 'blog_origins', 'hetzner')).toBe(true);
   });
 
   it('records failover and failback with outage duration', () => {

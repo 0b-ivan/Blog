@@ -1,6 +1,7 @@
 const { resolveSnippets, installSnippetRenderer } = require('./lib/snippets');
 const { installHtmlResponder } = require('./lib/html-response');
-const { buildInfoHandler } = require('./lib/build-info');
+const { buildInfoHandler, readBuildInfo } = require('./lib/build-info');
+const { fingerprintHandler } = require('./lib/content-fingerprint');
 const express = require('express');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -1319,6 +1320,16 @@ function registerRoutes(app, options = {}) {
   app.get('/healthz', (_req, res) => {
     res.status(200).send('ok');
   });
+
+  // Stand von Software und Beiträgen; der Failover-Tracker vergleicht damit
+  // K3s mit dem Hetzner-Fallback.
+  app.get(
+    '/healthz/fingerprint',
+    fingerprintHandler(
+      () => path.resolve(getPostsDir(postsDir)),
+      () => readBuildInfo(root).version
+    )
+  );
 
   // Express 5 requires a named wildcard; wrapping it in braces also matches '/'.
   // '/' itself is served by the static pages before this; anything reaching
