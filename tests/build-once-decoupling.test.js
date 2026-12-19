@@ -5,6 +5,9 @@ const { readBuildInfo } = require('../lib/build-info');
 
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+// Software releases exclude infra/kubernetes/staging (staging-only GitOps state),
+// so assertions on it only run where it exists.
+const hasStagingInfra = fs.existsSync(path.join(root, 'infra/kubernetes/staging/kustomization.yaml'));
 
 // Build once, promote: software images must not carry article content or an
 // environment-specific version, otherwise staging and production cannot run the
@@ -25,7 +28,7 @@ describe('software images are content-free', () => {
     expect(read('Dockerfile.pdf')).toContain('rm -rf assets/posts assets/covers assets/css/article-covers.css');
   });
 
-  it('staging ships content as its own artifact, like production', () => {
+  it.skipIf(!hasStagingInfra)('staging ships content as its own artifact, like production', () => {
     const workflow = read('.github/workflows/cd-staging.yml');
     const kustomization = read('infra/kubernetes/staging/kustomization.yaml');
 
@@ -39,7 +42,7 @@ describe('software images are content-free', () => {
     }
   });
 
-  it('staging version is runtime configuration, not a build argument', () => {
+  it.skipIf(!hasStagingInfra)('staging version is runtime configuration, not a build argument', () => {
     const workflow = read('.github/workflows/cd-staging.yml');
     const kustomization = read('infra/kubernetes/staging/kustomization.yaml');
     const base = read('infra/kubernetes/base/workloads.yaml');
