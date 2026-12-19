@@ -1,4 +1,4 @@
-# promoted-release: v2.5.0 staging-sha dcd24f07d19705c3c466c49036dcd27ca456890f
+# promoted-release: v2.6.0 staging-sha 04da673dac4bd5742ccf07b261416b3c8779712f
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: blog-production
@@ -8,13 +8,13 @@ resources:
   - blog-failover-nodeport.yaml
 images:
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
+    newTag: 04da673dac4bd5742ccf07b261416b3c8779712f
   - name: ghcr.io/0b-ivan/kernel-notes-search
-    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
+    newTag: 04da673dac4bd5742ccf07b261416b3c8779712f
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
+    newTag: 04da673dac4bd5742ccf07b261416b3c8779712f
   - name: ghcr.io/0b-ivan/kernel-notes-status
-    newTag: dcd24f07d19705c3c466c49036dcd27ca456890f
+    newTag: 04da673dac4bd5742ccf07b261416b3c8779712f
   - name: ghcr.io/0b-ivan/kernel-notes-content
     newTag: UNPINNED
 replicas:
