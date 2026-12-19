@@ -49,6 +49,35 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Protokolliert Failover/Failback aus den HAProxy-Stats (nur Rollen und
+  # Zeitpunkte, keine IPs). Erreichbar als blog-failover-wg:8405 im Blog-Netz
+  # und über WireGuard unter 10.88.10.1:8405.
+  tracker:
+    image: node:22-alpine
+    container_name: blog-failover-tracker
+    network_mode: service:wg
+    depends_on:
+      - haproxy
+    working_dir: /app
+    command: ["node", "server.js"]
+    read_only: true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./tracker:/app:ro
+      - tracker-data:/data
+    environment:
+      TRACKER_DATA_DIR: /data
+    restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  tracker-data:
+
 networks:
   blog:
     # Netz des Standby-Containers kernel-notes-blog (Compose-Projekt /opt/Blog)
