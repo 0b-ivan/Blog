@@ -37,7 +37,7 @@ mkdir -p "$DEPLOY_DIR"
 TMP="$(mktemp -d)"
 # Der Staging-Fallback ruht (docker pause), solange K3s denselben Stand
 # ausliefert. Für den Deploy aufwecken und den Standby-Controller anhalten.
-HOLD=/var/tmp/blog-standby.hold
+HOLD=/var/tmp/blog-standby.hold.staging
 touch "$HOLD" || true
 trap 'rm -rf "$TMP"; rm -f "$HOLD"' EXIT
 docker unpause kernel-notes-staging-blog 2>/dev/null || true
