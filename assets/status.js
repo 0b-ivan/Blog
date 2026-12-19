@@ -6,6 +6,7 @@ const build = document.getElementById('status-build');
 const updated = document.getElementById('status-updated');
 const workloads = document.getElementById('status-workloads');
 const origin = document.getElementById('status-origin');
+const originCard = document.getElementById('status-origin-card');
 const failoverSection = document.getElementById('failover-section');
 const failoverOrigins = document.getElementById('failover-origins');
 const failoverEvents = document.getElementById('failover-events');
@@ -216,6 +217,7 @@ async function loadStatus() {
     overall.textContent = labelStatus(state, status.failover);
     dot.dataset.state = state;
     origin.textContent = status.failover ? (ORIGIN_LABELS[status.failover.activeOrigin] || '–') : '–';
+    originCard.hidden = !status.failover;
     renderFailover(status.failover);
     environment.textContent = formatEnvironment(status.environment);
     orchestrator.textContent = status.orchestrator || 'K3s';
