@@ -2,8 +2,10 @@
 id: 2026-12-19-ostrich-selbst-gehosteter-dns-filter
 version: 1
 title: 'Ostrich: Kopf in den Sand, Werbung weg'
-cover_title: Ostrich, mein eigener DNS-Filter
-cover_subtitle: Ein selbst gehosteter Werbe- und Tracker-Filter in Rust, klein genug für einen Raspberry Pi Zero
+cover_title: 'Ostrich, mein eigener DNS-Filter'
+cover_subtitle: >-
+  Ein selbst gehosteter Werbe- und Tracker-Filter in Rust, klein genug für einen
+  Raspberry Pi Zero
 status: publish
 date: 2026-12-19T00:00:00.000Z
 created_at: 2026-12-19T00:00:00.000Z
@@ -13,8 +15,8 @@ reviewed_by: pending
 category: Self-Hosting
 excerpt: >-
   Ein eigener DNS-Filter, der Werbung und Tracker blockiert, das Gerät an der
-  Adresse erkennt und auf einem Raspberry Pi Zero laufen soll. Ein Prototyp,
-  und was an ihm noch nicht bewiesen ist.
+  Adresse erkennt und auf einem Raspberry Pi Zero laufen soll. Ein Prototyp, und
+  was an ihm noch nicht bewiesen ist.
 tags:
   - Self-Hosting
   - DNS
@@ -32,6 +34,21 @@ cover_subject: >-
   photography
 cover_avoid: 'readable text, logos, people, bird, animal, dramatic sci-fi effects'
 cover_focus: center
+cover_provider: pixabay
+cover_provider_id: '5213398'
+cover_image: /assets/covers/2026-12-19-ostrich-selbst-gehosteter-dns-filter.jpg
+cover_alt: >-
+  security, professional, hand, keep, secret, security service, technology,
+  privacy policy, protect, computer, password, trojan, protection, data theft,
+  hacker, data, cyber, code, internet, network, hack, web, virus scanner,
+  transformation, digitization, privacy policy, privacy policy, privacy policy,
+  privacy policy, privacy policy, hacker, hacker
+cover_score: 85
+cover_credit: by geralt via Pixabay
+cover_credit_url: 'https://pixabay.com/illustrations/security-professional-hand-keep-5213398/'
+cover_source_url: 'https://pixabay.com/illustrations/security-professional-hand-keep-5213398/'
+cover_license: Pixabay Content License
+cover_license_url: 'https://pixabay.com/service/license-summary/'
 ---
 
 Ich baue einen eigenen DNS-Filter, der Werbung und Tracker blockiert, auf meinem Server läuft und so wenig frisst, dass er auf einem Raspberry Pi Zero der ersten Generation laufen soll. Er heißt Ostrich, zu Deutsch Strauß, wie in „Kopf in den Sand“. Das ist ein Prototyp, kein fertiges Produkt. Hier steht, warum ich ihn baue, was daran anders ist und was ich bisher nicht bewiesen habe.
