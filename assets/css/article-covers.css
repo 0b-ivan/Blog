@@ -174,3 +174,10 @@
   --article-cover-focus: center;
 }
 /* cover:2026-12-17-notification-service-fortran-homelab:end */
+
+/* cover:2026-12-19-ostrich-selbst-gehosteter-dns-filter:start */
+.post-page[data-post-slug="2026-12-19-ostrich-selbst-gehosteter-dns-filter"] .article-hero {
+  --article-cover-image: url("/assets/covers/2026-12-19-ostrich-selbst-gehosteter-dns-filter.jpg");
+  --article-cover-focus: center;
+}
+/* cover:2026-12-19-ostrich-selbst-gehosteter-dns-filter:end */
