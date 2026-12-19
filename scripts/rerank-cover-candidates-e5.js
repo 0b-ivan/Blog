@@ -85,12 +85,14 @@ const COVER_CONCEPT_PROTOTYPES = {
     negative: 'social media network people icons smartphone generic server rack database storage'
   },
   'chaos-monkey': {
-    positive: 'monkey ape primate chimpanzee macaque baboon playful chaos resilience technology infrastructure',
-    negative: 'red cross error icon warning sign button GUI interface generic failure symbol',
-    heroPreferred: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon'],
-    heroRequired: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon'],
-    heroAvoid: ['error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'interface', 'gui'],
-    minHeroQuality: 70
+    // Chaos Monkey is a failure-injection tool, not an animal: prefer outage
+    // and resilience scenes and penalise literal monkey photos.
+    positive: 'chaos engineering failure injection resilience outage monitoring incident recovery infrastructure reliability server',
+    negative: 'monkey ape primate chimpanzee macaque baboon animal wildlife zoo police surveillance red cross error icon warning sign button GUI interface',
+    heroPreferred: ['resilience', 'monitoring', 'outage', 'incident', 'infrastructure', 'recovery', 'failure', 'reliability'],
+    heroRequired: ['resilience', 'monitoring', 'outage', 'incident', 'recovery', 'failure', 'reliability'],
+    heroAvoid: ['monkey', 'ape', 'primate', 'chimpanzee', 'macaque', 'baboon', 'animal', 'wildlife', 'police', 'surveillance', 'error', 'cross', 'warning', 'sign', 'icon', 'symbol', 'button', 'interface', 'gui'],
+    minHeroQuality: 55
   },
   'chaos-engineering': {
     positive: 'site reliability engineering resilience failure injection outage monitoring incident recovery infrastructure reliability experiment',
