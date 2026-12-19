@@ -37,8 +37,8 @@ cover_focus: center
 cover_provider: openai
 cover_image: /assets/covers/2026-12-19-ostrich-selbst-gehosteter-dns-filter.jpg
 cover_alt: >-
-  Ein Strauß steckt seinen Schnabel zwischen die Netzwerkkabel eines Switches
-  im Serverschrank.
+  Ein Strauß vor einem Netzwerkschrank hat ein orangefarbenes LAN-Kabel
+  als Hals und einen RJ45-Stecker als Kopf.
 ---
 
 Eigentlich hätte ich einfach NextDNS nehmen können.
