@@ -2,6 +2,8 @@
 # Anleitung: docs/failover-home-peer.md
 [Interface]
 Address = 10.88.10.2/32
+# Muss zum Hub passen (siehe wg-blog.conf.example), sonst stocken große Antworten.
+MTU = 1280
 PrivateKey = <privater Schlüssel Heim-Peer>
 
 [Peer]
