@@ -87,80 +87,74 @@ jobs:
           echo 'Refusing K3s production deployment: commit is not associated with a merged PR into main.' >&2
           exit 1
 
-      - name: Classify K3s production changes
+      # Build once, promote: nothing is built here. The release PR pins the image
+      # tags that cd-staging.yml built and verified on staging; this workflow only
+      # publishes those pins (plus the environment's version) to production-gitops.
+      - name: Resolve promoted images
         id: changes
         shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
           set -euo pipefail
 
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "blog=true" >> "$GITHUB_OUTPUT"
-            echo "search=true" >> "$GITHUB_OUTPUT"
-            echo "status=true" >> "$GITHUB_OUTPUT"
-            echo "pdf=true" >> "$GITHUB_OUTPUT"
-            echo "infra=true" >> "$GITHUB_OUTPUT"
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          git fetch origin "${GITOPS_BRANCH}"
+          git show "origin/${GITOPS_BRANCH}:infra/kubernetes/production/kustomization.yaml" > /tmp/previous-kustomization.yaml
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 
-          git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" > /tmp/k3s-production-files.txt
-          echo 'K3s production-relevant changes:'
-          cat /tmp/k3s-production-files.txt
+          pin() {
+            awk -v name="  - name: ghcr.io/0b-ivan/$2" '$0 == name { getline; sub(/^    newTag: /, ""); print; exit }' "$1"
+          }
 
-          blog=false
-          search=false
-          status=false
-          pdf=false
-          infra=false
+          declare -A changed=([blog]=false [search]=false [pdf]=false [status]=false)
+          for pair in blog:kernel-notes-blog search:kernel-notes-search pdf:kernel-notes-pdf status:kernel-notes-status; do
+            key="${pair%%:*}"
+            image="${pair#*:}"
+            wanted="$(pin infra/kubernetes/production/kustomization.yaml "$image")"
+            previous="$(pin /tmp/previous-kustomization.yaml "$image")"
 
-          while IFS= read -r file; do
-            case "$file" in
-              assets/*|config/*|lib/*|Dockerfile|package.json|package-lock.json|VERSION|RELEASE_NAME|.dockerignore)
-                blog=true
-                ;;
-            esac
-
-            case "$file" in
-              assets/*|config/*|lib/*|templates/*|Dockerfile.pdf|pdf-export-server.js|package.json|package-lock.json|.dockerignore)
-                pdf=true
-                ;;
-            esac
-
-            if [[ "$file" != */* && ( "$file" == *.html || "$file" == *.js ) ]]; then
-              blog=true
+            if [ "$key" = status ] && [ "$wanted" = UNPINNED ]; then
+              echo "${image}: not promoted, keeping ${previous}"
+              continue
             fi
 
-            case "$file" in
-              rag/*|Dockerfile.search|.dockerignore)
-                search=true
-                ;;
-            esac
+            if ! printf '%s' "$wanted" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "::error::${image} is not pinned to a staging-verified image (found '${wanted}'). The release PR must carry the promoted pins." >&2
+              exit 1
+            fi
 
-            case "$file" in
-              status-monitor/*|Dockerfile.status|.dockerignore)
-                status=true
-                ;;
-            esac
+            if [ "$wanted" = "$previous" ]; then
+              echo "${image}: unchanged (${wanted})"
+            else
+              docker manifest inspect "ghcr.io/0b-ivan/${image}:${wanted}" >/dev/null \
+                || { echo "::error::Promoted image ghcr.io/0b-ivan/${image}:${wanted} does not exist." >&2; exit 1; }
+              changed[$key]=true
+              echo "${image}: promote ${wanted} (was ${previous})"
+            fi
+          done
 
-            case "$file" in
-              infra/kubernetes/base/*|infra/kubernetes/production/*)
-                infra=true
-                ;;
-            esac
-          done < /tmp/k3s-production-files.txt
-
-          deploy=false
-          if [ "$blog" = true ] || [ "$search" = true ] || [ "$status" = true ] || [ "$pdf" = true ] || [ "$infra" = true ]; then
-            deploy=true
+          # Pins in main are only trustworthy when the release workflow wrote them
+          # for exactly this version. Otherwise a stale file would roll production back.
+          wanted_version="$(tr -d '[:space:]' < VERSION)"
+          if [ "${changed[blog]}${changed[search]}${changed[pdf]}${changed[status]}" != falsefalsefalsefalse ] \
+            && ! grep -q "^# promoted-release: v${wanted_version} " infra/kubernetes/production/kustomization.yaml; then
+            echo "::error::Image pins changed but kustomization.yaml carries no '# promoted-release: v${wanted_version}' marker. Refusing to deploy pins that were not promoted by the release workflow." >&2
+            exit 1
           fi
 
-          echo "blog=$blog" >> "$GITHUB_OUTPUT"
-          echo "search=$search" >> "$GITHUB_OUTPUT"
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          echo "pdf=$pdf" >> "$GITHUB_OUTPUT"
-          echo "infra=$infra" >> "$GITHUB_OUTPUT"
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
-          echo "Classification: blog=$blog search=$search status=$status pdf=$pdf infra=$infra deploy=$deploy"
+          # A version-only release restarts the blog through the changed env patch.
+          previous_version="$(grep -A1 'name: BLOG_VERSION' /tmp/previous-kustomization.yaml | sed -n 's/.*value: "\(.*\)"/\1/p' | head -n1 || true)"
+          if [ "$wanted_version" != "$previous_version" ]; then
+            echo "Version changes ${previous_version:-none} -> ${wanted_version}."
+            changed[blog]=true
+          fi
+
+          for key in blog search pdf status; do
+            echo "${key}=${changed[$key]}" >> "$GITHUB_OUTPUT"
+          done
+          echo "infra=true" >> "$GITHUB_OUTPUT"
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
 
       - name: Build article version history
         run: node scripts/build-post-history.js
@@ -181,10 +175,6 @@ jobs:
 
           echo "owner_lower=${OWNER_LOWER}" >> "$GITHUB_OUTPUT"
           echo "build_version=${BUILD_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "blog_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.BLOG_IMAGE_NAME }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          echo "search_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.SEARCH_IMAGE_NAME }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          echo "status_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.STATUS_IMAGE_NAME }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          echo "pdf_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.PDF_IMAGE_NAME }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
           echo "content_image=${{ env.REGISTRY }}/${OWNER_LOWER}/${{ env.CONTENT_IMAGE_NAME }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
       - name: Detect independent content runtime bootstrap
@@ -203,70 +193,16 @@ jobs:
           fi
 
       - name: Setup Docker Buildx
-        if: steps.changes.outputs.blog == 'true' || steps.changes.outputs.search == 'true' || steps.changes.outputs.status == 'true' || steps.changes.outputs.pdf == 'true' || steps.content_runtime.outputs.bootstrap == 'true'
+        if: steps.content_runtime.outputs.bootstrap == 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Login to GHCR
-        if: steps.changes.outputs.blog == 'true' || steps.changes.outputs.search == 'true' || steps.changes.outputs.status == 'true' || steps.changes.outputs.pdf == 'true' || steps.content_runtime.outputs.bootstrap == 'true'
+        if: steps.content_runtime.outputs.bootstrap == 'true'
         uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push K3s blog image
-        if: steps.changes.outputs.blog == 'true'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          build-args: |
-            BUILD_VERSION=${{ steps.meta.outputs.build_version }}
-          tags: |
-            ${{ steps.meta.outputs.blog_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.BLOG_IMAGE_NAME }}:k3s-production
-          cache-from: type=gha,scope=k3s-production-blog
-          cache-to: type=gha,mode=max,scope=k3s-production-blog,ignore-error=true
-
-      - name: Build and push K3s Kernel Grep image
-        if: steps.changes.outputs.search == 'true'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile.search
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.search_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.SEARCH_IMAGE_NAME }}:k3s-production
-          cache-from: type=gha,scope=k3s-production-search
-          cache-to: type=gha,mode=max,scope=k3s-production-search,ignore-error=true
-
-      - name: Build and push K3s Kubernetes status image
-        if: steps.changes.outputs.status == 'true'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile.status
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.status_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.STATUS_IMAGE_NAME }}:k3s-production
-          cache-from: type=gha,scope=k3s-production-status
-          cache-to: type=gha,mode=max,scope=k3s-production-status,ignore-error=true
-
-      - name: Build and push K3s LaTeX PDF image
-        if: steps.changes.outputs.pdf == 'true'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: ./Dockerfile.pdf
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.pdf_image }}
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lower }}/${{ env.PDF_IMAGE_NAME }}:k3s-production
-          cache-from: type=gha,scope=k3s-production-pdf
-          cache-to: type=gha,mode=max,scope=k3s-production-pdf,ignore-error=true
 
       - name: Build bootstrap production content image
         if: steps.content_runtime.outputs.bootstrap == 'true'
@@ -321,6 +257,7 @@ jobs:
           PREVIOUS_GITOPS_FILE="$PREVIOUS_GITOPS_FILE" \
           GITOPS_FILE="$GITOPS_FILE" \
           python3 - <<'PY'
+          import datetime
           import os
           import re
           from pathlib import Path
@@ -330,14 +267,6 @@ jobs:
           text = path.read_text(encoding="utf-8")
           previous = previous_path.read_text(encoding="utf-8")
           sha = os.environ["DEPLOY_SHA"]
-
-          changes = {
-              "kernel-notes-blog": os.environ["BLOG_CHANGED"] == "true",
-              "kernel-notes-search": os.environ["SEARCH_CHANGED"] == "true",
-              "kernel-notes-status": os.environ["STATUS_CHANGED"] == "true",
-              "kernel-notes-pdf": os.environ["PDF_CHANGED"] == "true",
-              "kernel-notes-content": os.environ["CONTENT_BOOTSTRAP"] == "true",
-          }
 
           def image_tag(source, image):
               pattern = (
@@ -349,8 +278,7 @@ jobs:
                   raise SystemExit(f"Missing production image pin for {image}")
               return match.group(1)
 
-          for image, changed in changes.items():
-              tag = sha if changed else image_tag(previous, image)
+          def set_tag(text, image, tag):
               pattern = (
                   rf"(  - name: ghcr\.io/0b-ivan/{re.escape(image)}\n"
                   rf"    newTag: )[A-Za-z0-9._-]+"
@@ -360,7 +288,50 @@ jobs:
                   raise SystemExit(
                       f"Expected exactly one production image pin for {image}, found {count}"
                   )
-              print(f"{image}: {'deploy ' + sha if changed else 'keep ' + tag}")
+              return text
+
+          # Software images: the release PR carries the tags that staging built
+          # and verified. They are promoted as-is, never rebuilt.
+          for image in ("kernel-notes-blog", "kernel-notes-search", "kernel-notes-pdf"):
+              tag = image_tag(text, image)
+              if not re.fullmatch(r"[0-9a-f]{40}", tag):
+                  raise SystemExit(f"{image} is not pinned to a promoted image: {tag}")
+              print(f"{image}: promote {tag}")
+
+          status_tag = image_tag(text, "kernel-notes-status")
+          if not re.fullmatch(r"[0-9a-f]{40}", status_tag):
+              status_tag = image_tag(previous, "kernel-notes-status")
+              text = set_tag(text, "kernel-notes-status", status_tag)
+          print(f"kernel-notes-status: {status_tag}")
+
+          # Content is published independently and keeps its own pin.
+          if os.environ["CONTENT_BOOTSTRAP"] == "true":
+              content_tag = sha
+          else:
+              content_tag = image_tag(previous, "kernel-notes-content")
+          text = set_tag(text, "kernel-notes-content", content_tag)
+          print(f"kernel-notes-content: {content_tag}")
+
+          # Version, release name and release date are environment configuration.
+          def set_env(text, name, value):
+              pattern = rf'(name: {name}\n\s+value: ")[^"]*(")'
+              text, count = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), text)
+              if count != 1:
+                  raise SystemExit(f"Expected one {name} env entry, found {count}")
+              return text
+
+          def previous_env(name):
+              match = re.search(rf'name: {name}\n\s+value: "([^"]*)"', previous)
+              return match.group(1) if match else ""
+
+          version = Path("VERSION").read_text(encoding="utf-8").strip()
+          release_name = Path("RELEASE_NAME").read_text(encoding="utf-8").strip()
+          released_at = previous_env("BLOG_RELEASED_AT")
+          if os.environ["BLOG_CHANGED"] == "true" or not released_at:
+              released_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          text = set_env(text, "BLOG_VERSION", version)
+          text = set_env(text, "BLOG_RELEASE_NAME", release_name)
+          text = set_env(text, "BLOG_RELEASED_AT", released_at)
 
           path.write_text(text, encoding="utf-8")
           PY
