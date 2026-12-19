@@ -431,6 +431,7 @@ async function rerankReport(report, articleText, embedder, options = {}) {
       heroRequiredMatches: hero.requiredHero,
       score,
       semanticMismatch,
+      articleMismatch,
       resolverMismatch,
       prototypeMismatch,
       heroMismatch,
