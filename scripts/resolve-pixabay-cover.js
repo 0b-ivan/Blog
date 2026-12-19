@@ -559,7 +559,7 @@ function subjectAliasContextMet(anchor, alias, canonicalHits) {
   if (alias === 'container' && ['docker', 'compose'].includes(anchor)) {
     const dockerContainerContext = [
       'docker', 'compose', 'devops', 'deployment', 'orchestration',
-      'metal', 'steel', 'shipping', 'cargo', 'freight', 'intermodal'
+      'shipping', 'cargo', 'freight', 'intermodal'
     ].map(canonicalSubjectToken);
     return dockerContainerContext.some((token) => canonicalHits.has(token));
   }

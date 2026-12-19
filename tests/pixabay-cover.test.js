@@ -1221,6 +1221,20 @@ describe('Pixabay cover resolver', () => {
     expect(radar.semanticMismatch).toBe(true);
   });
 
+  it('does not accept a red metal mailbox as a Docker container metaphor', () => {
+    const article = {
+      title: 'Docker vs. Docker Compose: Was ist der Unterschied?',
+      category: 'DevOps',
+      tags: ['Docker', 'DevOps']
+    };
+    const mailbox = scoreHit({
+      tags: 'mailbox, red, mail, letter, postbox, postal, open, empty, metal, container, flag',
+      imageWidth: 1920,
+      imageHeight: 1080
+    }, article, 'docker deployment devops orchestration');
+    expect(mailbox.semanticMismatch).toBe(true);
+  });
+
   it('rejects literal keyword collisions for systemd, Docker, VPC, RSS and Chaos Engineering', () => {
     const systemd = {
       title: 'systemd Services sauber betreiben',
