@@ -3,9 +3,7 @@ id: 2026-12-19-ostrich-selbst-gehosteter-dns-filter
 version: 1
 title: 'Ostrich: Kopf in den Sand, Werbung weg'
 cover_title: 'Ostrich, mein eigener DNS-Filter'
-cover_subtitle: >-
-  Ein selbst gehosteter Werbe- und Tracker-Filter in Rust, klein genug für einen
-  Raspberry Pi Zero
+cover_subtitle: 'Wie ich Werbung und Tracker auch unterwegs per DNS filtern will'
 status: publish
 date: 2026-12-19T00:00:00.000Z
 created_at: 2026-12-19T00:00:00.000Z
@@ -14,9 +12,9 @@ author: obivan
 reviewed_by: pending
 category: Self-Hosting
 excerpt: >-
-  Ein eigener DNS-Filter, der Werbung und Tracker blockiert, das Gerät an der
-  Adresse erkennt und auf einem Raspberry Pi Zero laufen soll. Ein Prototyp, und
-  was an ihm noch nicht bewiesen ist.
+  Ich will auf dem Handy dieselben DNS-Regeln nutzen wie zu Hause im WLAN.
+  Dafür baue ich Ostrich in Rust. Laufen wird das Ganze bei Hetzner.
+  Mich reizt aber die Frage, ob dafür schon ein Raspberry Pi Zero reicht.
 tags:
   - Self-Hosting
   - DNS
@@ -37,12 +35,7 @@ cover_focus: center
 cover_provider: pixabay
 cover_provider_id: '5213398'
 cover_image: /assets/covers/2026-12-19-ostrich-selbst-gehosteter-dns-filter.jpg
-cover_alt: >-
-  security, professional, hand, keep, secret, security service, technology,
-  privacy policy, protect, computer, password, trojan, protection, data theft,
-  hacker, data, cyber, code, internet, network, hack, web, virus scanner,
-  transformation, digitization, privacy policy, privacy policy, privacy policy,
-  privacy policy, privacy policy, hacker, hacker
+cover_alt: 'Eine Hand hält eine vernetzte Kugel mit einem Schutzschild.'
 cover_score: 85
 cover_credit: by geralt via Pixabay
 cover_credit_url: 'https://pixabay.com/illustrations/security-professional-hand-keep-5213398/'
@@ -51,83 +44,91 @@ cover_license: Pixabay Content License
 cover_license_url: 'https://pixabay.com/service/license-summary/'
 ---
 
-Ich baue einen eigenen DNS-Filter, der Werbung und Tracker blockiert, auf meinem Server läuft und so wenig frisst, dass er auf einem Raspberry Pi Zero der ersten Generation laufen soll. Er heißt Ostrich, zu Deutsch Strauß, wie in „Kopf in den Sand“. Das ist ein Prototyp, kein fertiges Produkt. Hier steht, warum ich ihn baue, was daran anders ist und was ich bisher nicht bewiesen habe.
+Eigentlich hätte ich einfach NextDNS nehmen können.
 
-## Warum nicht einfach NextDNS?
+Ich will auf meinem Handy Werbung und Tracker per DNS blocken, egal ob ich zu Hause im WLAN hänge oder unterwegs im Mobilfunknetz bin. Mit Pi-hole im Heimnetz und einem VPN auf dem Handy wäre das auch machbar.
 
-NextDNS funktioniert gut. Ich störe mich an drei Dingen: Ein fremder Dienst sieht jede DNS-Anfrage, die ich stelle. Die kostenlose Stufe ist gedeckelt. Und die Konfiguration lässt sich nicht sauber in Git ablegen.
+Warum schreibe ich dann einen eigenen DNS-Filter in Rust?
 
-Selbst gehostete Filter wie Pi-hole sind für ein Heimnetz gedacht. Unterwegs im Mobilfunk helfen sie nur über Umwege. Ich will das Handy auch außerhalb des WLANs schützen und trotzdem die Kontrolle über die Daten behalten. Dazu kommt: Ich will die Software selbst verstehen und selbst weiterentwickeln.
+Ich könnte jetzt schreiben, dass ich selbst entscheiden möchte, welche DNS-Anfragen ich protokolliere und wie lange ich die Logs aufhebe. Stimmt auch. Erklärt aber immer noch nicht, warum ich dafür kein Pi-hole nehme.
 
-## Die Grundidee: das Gerät steckt in der Adresse
+Ich hatte einfach Lust, mal einen DNS-Server zu schreiben.
 
-Ostrich läuft als verschlüsselter DNS-Server. Der Prototyp spricht DNS über HTTPS und DNS über TLS. Welches Gerät fragt, steht in der Adresse selbst:
+Das Ganze heißt **Ostrich**, auf Deutsch Strauß. Kopf in den Sand, Werbung weg.
 
-- DNS über HTTPS: `https://dns.example.com/dns-query/handy`
-- DNS über TLS: `handy--schluessel.dns.example.com` (Gerätename und ein Schlüssel im Hostnamen)
+## Läuft das auch auf einem Raspberry Pi?
 
-Im Log sehe ich dadurch pro Gerät, was angefragt und was geblockt wurde, ohne dass auf dem Gerät eine App laufen muss. Die Adresse trage ich pro Gerät einmal ein. Wie genau, hängt vom System ab: Android kennt „Privater DNS“ nur mit einem Hostnamen (also DNS über TLS), iOS braucht ein Konfigurationsprofil für DNS über HTTPS. Beides ist im Prototyp vorhanden, aber noch auf keinem echten Handy erprobt.
+Bei mir wird Ostrich auf einer Maschine bei Hetzner laufen. Die hat mehr als genug Leistung dafür.
 
-Was Ostrich nicht kann: YouTube-Werbung. Die kommt von denselben Servern wie das Video und lässt sich per DNS nicht trennen.
+Mich reizt aber die Frage, wie wenig Hardware dafür ausreicht. Der Stack samt Blocklisten, Cache, Logging und Weboberfläche soll so schlank bleiben, dass er im Idealfall auf einem Raspberry Pi Zero der ersten Generation mit 512 MB RAM läuft.
 
-## So sieht es aus
+DNS-Server und Weboberfläche stecken zusammen in einer einzigen ausführbaren Datei. Das HTML rendere ich direkt in Rust. Fürs Logging reicht mir eine komprimierte Datei pro Tag. Einen separaten Datenbankserver spare ich mir damit auch.
 
-Die Oberfläche hat sechs Seiten plus die optionale Karte. Alle Bilder zeigen Demodaten: vier erfundene Geräte, wenige Dutzend Anfragen und zwei Blocklisten (StevenBlack und OISD small).
+Den ARMv6-Build habe ich im Emulator getestet. Wie viel RAM Ostrich mit meinen Blocklisten auf einem echten Pi Zero braucht, will ich noch messen.
 
-Das **Log** zeigt jede Anfrage mit Gerät, Aktion und Grund. Mit einem Klick wird eine Domain erlaubt oder geblockt. Eigene Regeln gehen vor den Listen: Erlauben gewinnt vor Blocken, Blocken vor den Listen.
+## Woher weiß Ostrich, dass die Anfrage von meinem Handy kommt?
 
-![Log-Seite mit Anfragen pro Gerät, Aktion und Grund](/assets/posts/ostrich/01-log.png)
+Mein Handy und mein MacBook hängen zu Hause im selben WLAN. Über IPv4 kommen die Anfragen beider Geräte bei meinem Server in der Regel mit derselben öffentlichen IP-Adresse an. Gehe ich mit dem Handy vor die Tür und wechsle ins Mobilfunknetz, habe ich plötzlich eine andere.
 
-Ein **Gerät** ist der letzte Teil der Adresse. Es muss nirgends angelegt werden, die Liste füllt sich aus dem Log.
+Im Log will ich aber in beiden Fällen einfach `handy` lesen.
 
-![Geräte-Seite mit Anfragen und Blockzahlen pro Gerät](/assets/posts/ostrich/02-geraete.png)
+Also gebe ich den Gerätenamen direkt in der DNS-Konfiguration mit. Bei DNS over HTTPS (DoH) hängt er hinten an der URL, bei DNS over TLS (DoT) steht er im Hostnamen.
 
-Neue **Blocklisten** trägt man per URL ein. Ostrich versteht das Hosts-Format, die AdBlock-Schreibweise `||domain^` und reine Domainlisten und aktualisiert sie alle 24 Stunden.
+- **DoH** `https://dns.example.com/dns-query/schluessel/handy`
+- **DoT** `handy--schluessel.dns.example.com`
 
-![Listen-Seite mit zwei Blocklisten und rund 158.000 aktiven Domains](/assets/posts/ostrich/03-listen.png)
+`schluessel` ist hier ein Platzhalter. Für mein MacBook würde ich bei gleichem Schlüssel einfach `handy` durch `macbook-ivan` ersetzen. Sobald die erste Anfrage im Log steht, taucht das Gerät in der Übersicht auf. Vorher anlegen muss ich es nicht.
 
-Die **Karte** zeigt, wohin die erlaubten Anfragen gehen. Geblockte haben keinen Standort, weil Ostrich sie nicht auflöst. Die Karte lässt sich abschalten, weil die Standortdaten viel Speicher brauchen (geschätzt 100 bis 200 MB, nicht gemessen).
+Die folgenden Screenshots zeigen Demodaten.
 
-![Weltkarte mit den Zielen der Anfragen](/assets/posts/ostrich/04-karte.png)
+![Geräteübersicht mit der Anzahl der DNS-Anfragen und der geblockten Anfragen je Gerät](/assets/posts/ostrich/02-geraete.png)
 
-## Klein genug für einen Pi Zero
+## Was habe ich jetzt schon wieder geblockt?
 
-Mein Mindestziel ist ein Raspberry Pi Zero der ersten Generation: ein Kern, 512 MB Arbeitsspeicher. Deshalb gilt überall der einfachere Weg:
+Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irgendeiner App auf dem Handy nicht mehr. Und jetzt?
 
-- Geschrieben in Rust, ein einziges Programm, kein Datenbankserver.
-- Die Oberfläche ist serverseitig erzeugtes HTML, ohne JavaScript-Framework.
-- Das Log liegt als Textdatei pro Tag, komprimiert, mit fester Aufbewahrungsdauer. Die Statistik besteht aus Zählern und den häufigsten Domains.
-- Die Weltkarte ist optional und lässt sich abschalten.
+Ich filtere das Log nach `handy` und versuche noch mal, mich anzumelden. Dann sehe ich direkt, welche Domains Ostrich in dem Moment geblockt hat. Die Domain, die ich im Verdacht habe, kann ich mit einem Klick freigeben und den Login erneut testen. Die Blockliste bleibt dabei aktiv.
 
-Stand heute: Rust lässt sich für diesen Prozessor bauen, und ein Test im Emulator lief durch. Auf echter Hardware habe ich es noch nicht laufen lassen. Fällt der Test schlecht aus, ist der Pi Zero 2 W der Plan B.
+Im Log sieht man zum Beispiel, dass `doubleclick.net` auf einer Blockliste steht. `tiktok.com` habe ich dagegen über eine eigene Regel gesperrt.
 
-## Schnell durch Zwischenspeicher
+![Im Log steht bei doubleclick.net als Grund „Liste“ und bei tiktok.com „Regel: blocken“](/assets/posts/ostrich/01-log.png)
 
-Die Geschwindigkeit hängt vor allem an der Netzwerklatenz zum Server. Ostrich kann das nicht ändern, aber vermeiden, dass Anfragen unnötig warten:
+Meine eigenen Regeln haben Vorrang vor den Listen. Wenn ich beispielsweise `example.com` sperre, gilt das auch für alle Subdomains. Brauche ich für eine App aber `login.example.com`, kann ich genau diese Subdomain wieder erlauben.
 
-- **Serve-Stale:** Ist ein Eintrag im Zwischenspeicher abgelaufen, liefert Ostrich ihn trotzdem noch aus und erneuert ihn im Hintergrund. Das Verfahren ist in [RFC 8767](https://www.rfc-editor.org/rfc/rfc8767) beschrieben.
-- **Prefetch:** Häufig genutzte Einträge werden kurz vor dem Ablauf neu geholt, bevor jemand darauf wartet.
+Die Blocklisten binde ich per URL ein. Im Beispiel nutze ich StevenBlack und OISD small. Ostrich aktualisiert die Listen standardmäßig einmal am Tag.
 
-Alles davon ist gebaut, aber bisher nur durch Tests abgedeckt, nicht im Dauerbetrieb auf einem Server oder Handy. Messwerte zur Geschwindigkeit habe ich deshalb noch keine und nenne keine.
+![Die Blocklisten von StevenBlack und OISD small mit rund 158.000 aktiven Domains](/assets/posts/ostrich/03-listen.png)
 
-## Warum auch HTTPS-Einträge gefiltert werden
+Und wie sieht es mit YouTube-Werbung aus? Wenn das Video und die Werbung über dieselbe Domain kommen, kann ich per DNS nur beides zusammen blocken. Dann ist die Werbung zwar weg, das Video allerdings auch.
 
-Browser fragen neben A und AAAA (die IP-Adressen) zunehmend einen dritten Typ ab, den HTTPS-Eintrag (Typ 65). Er kann auf andere Zielnamen und IP-Hinweise verweisen. Wer nur A und AAAA filtert, lässt einen Seitenausgang offen. Ostrich behandelt Typ 65 deshalb wie die Adresseinträge. Zusätzlich prüft es Antworten auf CNAME-Ketten, die zu geblockten Domains führen, und auf Rebinding, also öffentliche Namen, die auf interne Adressen zeigen.
+## Was passiert mit den erlaubten Anfragen?
 
-## Was ich gesucht und nicht gefunden habe
+Rufe ich diesen Blog auf, schaut Ostrich nach, ob es für `blog.obivan.org` schon eine Antwort im Cache gibt. Falls nicht, fragt Ostrich in der Standardkonfiguration bei Quad9 nach. Auch wenn ich den Filter selbst hoste, bekommt also weiterhin ein externer DNS-Resolver einen Teil der Anfragen mit.
 
-Ich habe geprüft, ob die DNS-Forschung etwas Neues bietet, das ich einbauen sollte. Ergebnis: nichts Revolutionäres.
+Interessant ist dabei die Reihenfolge. **Ostrich prüft zuerst die Regeln und Blocklisten und schaut erst danach in den Cache.** Sperre ich eine Domain, die Ostrich gerade erst aufgelöst hat, greift die Regel schon bei der nächsten Anfrage, die bei Ostrich ankommt.
 
-- Oblivious DoH ([RFC 9230](https://www.rfc-editor.org/rfc/rfc9230)) versteckt, wer fragt. Das hilft gegen fremde Resolver. Bei einem eigenen Server ist es sinnlos, weil ich dem Betreiber schon vertraue.
-- Private Informationsabfrage (PIR) ist für diesen Zweck unpraktisch.
-- Erkennung von Schadsoftware per Machine Learning ist interessant, gehört aber nicht in den schnellen Pfad. Wenn, dann später und im Hintergrund.
+Häufig angefragte Einträge kann Ostrich schon kurz vor Ablauf ihrer Gültigkeit im Hintergrund erneuern (*Prefetch*). Ist ein Eintrag gerade abgelaufen, kann Ostrich die alte Antwort noch für eine begrenzte Zeit ausliefern und parallel eine neue anfordern ([Serve Stale](https://www.rfc-editor.org/rfc/rfc8767)).
 
-Das Fazit ist unspektakulär: Es kommt auf saubere Umsetzung, gepflegte Listen und wenig Ballast an, nicht auf einen Trick.
+## Wenn der Tracker einen anderen Namen hat
 
-## Was als Nächstes kommt
+Angenommen, `statistik.example.com` steht auf keiner meiner Listen. Per CNAME verweist die Domain aber auf `tracker.example.org`. Und die steht auf der Blockliste.
 
-1. Lauftest auf dem echten Pi Zero, mit Messung von Speicher und Antwortzeit.
-2. Mehrere Wochen Dauerbetrieb im eigenen Haushalt, bevor ich irgendetwas stabil nenne.
-3. Den Quelltext unter AGPL-3.0 veröffentlichen, wenn der Lauftest bestanden ist. Andere sollen Ostrich selbst hosten können. Einen Dienst für Fremde betreibe ich nicht.
+Würde ich nur den Namen prüfen, den mein Handy anfragt, käme der Tracker durch. Deshalb schaut sich Ostrich auch die DNS-Antwort an und blockiert in diesem Fall die Anfrage. Das funktioniert auch bei Zielnamen in HTTPS- und SVCB-Einträgen.
 
-Wer mitlesen oder mitbauen will: Ein Veröffentlichungstermin für den Code steht noch nicht fest.
+## Und dann habe ich noch eine Weltkarte eingebaut
+
+Ich wollte wissen, wo die Server stehen, deren IP-Adressen ich über DNS zurückbekomme. Die ungefähren Standorte zeigt Ostrich auf einer Karte an. Ob mein Handy anschließend tatsächlich eine Verbindung zu einem der Server aufbaut, sehe ich im DNS-Log nicht.
+
+![Weltkarte mit den geschätzten Standorten der Geräte und der aufgelösten IP-Adressen](/assets/posts/ostrich/04-karte.png)
+
+So viel zum Thema „Wie wenig RAM brauche ich eigentlich?“
+
+Für die Karte brauche ich zusätzlich eine GeoIP-Datenbank. Auf der Maschine bei Hetzner kann ich mir die leisten. Beim Build für den Pi Zero lasse ich die Karte gleich beim Kompilieren weg.
+
+## Einmal WLAN aus, bitte
+
+Sobald Ostrich bei Hetzner läuft, stelle ich als Erstes mein Handy um. Für den Test muss ich nicht mal vor die Tür. Ich rufe diesen Blog im WLAN auf, schalte das WLAN aus und öffne über Mobilfunk eine andere Seite. Im Log sollte bei beiden Anfragen `handy` stehen.
+
+Warum eine andere Seite? Weil ich sonst womöglich erst mal darauf warte, dass mein Handy den DNS-Eintrag für meinen Blog aus dem Cache wirft.
+
+Nach ein paar Wochen im Alltag und dem Test auf dem Pi Zero möchte ich den Quellcode unter der AGPL-3.0 veröffentlichen. Dann könnt ihr Ostrich auch selbst hosten.
