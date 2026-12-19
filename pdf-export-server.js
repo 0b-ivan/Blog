@@ -116,6 +116,43 @@ function prepareArticlePdf(post, options = {}) {
   return pending;
 }
 
+function pdfWarmupCount() {
+  const configured = Number.parseInt(
+    String(process.env.PDF_WARMUP_COUNT ?? pdfCacheMaxEntries()),
+    10
+  );
+  const count = Number.isFinite(configured) && configured >= 0
+    ? configured
+    : pdfCacheMaxEntries();
+  return Math.min(count, pdfCacheMaxEntries());
+}
+
+// Renders the newest articles right after start so the first download is a cache hit.
+// Builds run one after another (never queued up front), so a real user request
+// waits for at most one warmup render. Failures are logged and never fatal.
+async function warmPdfCache(options = {}) {
+  const count = options.count ?? pdfWarmupCount();
+  if (count <= 0) return { warmed: 0, failed: 0 };
+
+  const posts = (await (options.readPostsImpl || legacy.readPosts)(options.postsDir || postsDir))
+    .slice(0, count);
+  let warmed = 0;
+  let failed = 0;
+
+  for (const post of posts) {
+    try {
+      await prepareArticlePdf(post, options);
+      warmed += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`PDF warmup failed for ${post.slug}: ${error.message}`);
+    }
+  }
+
+  console.log(`PDF warmup finished: ${warmed} ready, ${failed} failed`);
+  return { warmed, failed };
+}
+
 async function verifyRuntime() {
   if (!runtimeCheck) {
     runtimeCheck = Promise.all([
@@ -310,6 +347,9 @@ function createApp() {
 function startServer() {
   return createApp().listen(port, () => {
     console.log(`kernel-notes LaTeX renderer listening on :${port}`);
+    warmPdfCache().catch((error) => {
+      console.error(`PDF warmup aborted: ${error.message}`);
+    });
   });
 }
 
@@ -324,6 +364,8 @@ module.exports = {
   pdfRenderState,
   prepareArticlePdf,
   prepareSvgImagesForPdf,
+  warmPdfCache,
+  pdfWarmupCount,
   createApp,
   startServer,
   verifyRuntime

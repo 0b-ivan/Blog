@@ -2,6 +2,9 @@
 # Schlüssel erzeugen: wg genkey | tee hetzner.key | wg pubkey > hetzner.pub
 [Interface]
 Address = 10.88.10.1/24
+# Bewusst niedrig: Der Heim-Uplink (DSL/DS-Lite/Kabel) hat evtl. < 1480 Byte Pfad-MTU,
+# ICMP ist gefiltert (kein PMTUD). Mit 1420 stocken große Antworten mitten im Transfer.
+MTU = 1280
 ListenPort = 51821
 PrivateKey = <privater Schlüssel Hetzner>
 

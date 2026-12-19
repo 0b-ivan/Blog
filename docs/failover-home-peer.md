@@ -21,6 +21,7 @@ Vorlage `ops/hetzner/failover/wg-blog-home.conf.example` nach `/etc/wireguard/wg
 ```ini
 [Interface]
 Address = 10.88.10.2/32
+MTU = 1280
 PrivateKey = <home.key>
 
 [Peer]
@@ -69,3 +70,14 @@ curl -sI -H 'Host: staging-blog.obivan.org' http://127.0.0.1:1889/ | grep -i x-k
 ## Mehrere Knoten
 
 Zunächst reicht ein Knoten als Heim-Peer, denn NodePort verteilt auf alle Blog-Pods im Cluster. Für Ausfallsicherheit innerhalb des Heimnetzes kann ein zweiter Knoten als `10.88.10.3` dazukommen. Dafür auf Hetzner einen weiteren `[Peer]` und in `haproxy.cfg` je Backend eine zweite Zeile `server k3s-2 10.88.10.3:<NodePort> check` ergänzen.
+
+## Durchsatz-Problem: MTU
+
+Symptom: Ping und Health-Checks gehen, große Antworten (PDF, Bilder) stocken mitten im Transfer, HAProxy kippt `k3s` im Wechsel auf DOWN (`Layer4 timeout`). Ursache ist meist ein Heim-Uplink mit weniger als 1480 Byte Pfad-MTU bei gefiltertem ICMP, sodass kein Path-MTU-Discovery greift. Deshalb setzen beide Seiten `MTU = 1280`. Die Werte müssen auf Hub und Heim-Peer gleich sein. Sofort ohne Neustart:
+
+```bash
+sudo ip link set wg-blog mtu 1280                          # Heim-Peer
+docker exec blog-failover-wg ip link set wg-blog mtu 1280  # Hub
+```
+
+Danach `MTU = 1280` im `[Interface]` der jeweiligen Konfiguration eintragen, damit es einen Neustart überlebt.
