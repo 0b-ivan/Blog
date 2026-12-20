@@ -8,6 +8,12 @@
       "GNU AGPLv3"
     ]
   },
+  "Authentik": {
+    "full": "Authentik",
+    "short": "Selbst gehostete Identitätsplattform für Anmeldung und Benutzerverwaltung.",
+    "description": "Authentik stellt Konten und Gruppen bereit und meldet Nutzer per OpenID Connect bei anderen Diensten an, zum Beispiel bei Ostrich.",
+    "aliases": []
+  },
   "Blockliste": {
     "full": "Blockliste",
     "short": "Liste von Domainnamen, die ein DNS-Filter sperren soll.",
@@ -153,6 +159,20 @@
     "description": "Beim DNS-Filter belegen unter anderem die geladenen Blocklisten und der Cache Arbeitsspeicher. Eine zusätzliche Datenbank für die Kartenansicht kann den Bedarf erhöhen.",
     "aliases": [
       "Arbeitsspeicher"
+    ]
+  },
+  "SQLite": {
+    "full": "SQLite",
+    "short": "Eingebettete Datenbank, die in einer einzelnen Datei liegt und keinen eigenen Server braucht.",
+    "description": "Ostrich speichert seit Version 0.6.0 Zustand und Query-Log in SQLite-Dateien. Dadurch lässt sich das Log durchsuchen, ohne dass ein separater Datenbankserver laufen muss.",
+    "aliases": []
+  },
+  "SSO": {
+    "full": "Single Sign-On",
+    "short": "Anmeldung mit einem zentralen Konto, das mehrere Dienste gemeinsam nutzen.",
+    "description": "Bei Ostrich läuft SSO über OpenID Connect. Die Anmeldung übernimmt ein Identitätsdienst wie Authentik, Ostrich selbst speichert dafür kein Passwort.",
+    "aliases": [
+      "Single Sign-On"
     ]
   },
   "StevenBlack": {
