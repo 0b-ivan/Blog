@@ -194,6 +194,15 @@ describe('glossary suggestions', () => {
     expect(terms.has('Debian-13-Cloud')).toBe(false);
   });
 
+  it('keeps masked memory sizes out of contextual suggestions without losing acronyms', () => {
+    const units = [{ key: 'MB', aliases: [] }];
+    const text = 'Ein Pi mit 512 MB RAM arbeitet mit 2FA.';
+    const terms = suggestGlossaryTerms(text, { entries: units }).map(({ term }) => term);
+    expect(terms.sort()).toEqual(['2FA', 'RAM']);
+    const known = [...units, { key: 'RAM', aliases: [] }];
+    expect(suggestGlossaryTerms('Ein Pi mit 512 MB RAM.', { entries: known })).toEqual([]);
+  });
+
   it('honors the persistent ignore list', () => {
     const suggestions = suggestGlossaryTerms('RRF und OpenTelemetry werden getestet.', {
       entries,

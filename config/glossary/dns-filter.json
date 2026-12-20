@@ -1,0 +1,195 @@
+{
+  "AGPL-3.0": {
+    "full": "GNU Affero General Public License, Version 3",
+    "short": "Freie Softwarelizenz mit einer Regel für geänderte Software, die über ein Netzwerk genutzt wird.",
+    "description": "Wer das Programm ändert und damit Nutzer über ein Netzwerk interagieren lässt, muss ihnen deutlich sichtbar anbieten, den zugehörigen Quellcode dieser Fassung kostenlos über das Netzwerk abzurufen.",
+    "aliases": [
+      "AGPLv3",
+      "GNU AGPLv3"
+    ]
+  },
+  "Blockliste": {
+    "full": "Blockliste",
+    "short": "Liste von Domainnamen, die ein DNS-Filter sperren soll.",
+    "description": "Der Filter vergleicht den angefragten Namen mit den Einträgen in der Liste. Bei einem Treffer kann er etwa melden, dass der Name nicht existiert. Eine eigene Freigabe kann bei Ostrich eine Ausnahme für einzelne Domains schaffen.",
+    "aliases": [
+      "Blocklisten"
+    ]
+  },
+  "Caddy": {
+    "full": "Caddy",
+    "short": "Webserver, der Anfragen als Reverse Proxy an andere Dienste weiterleiten kann.",
+    "description": "Bei Ostrich nimmt Caddy die HTTPS-Verbindung entgegen und leitet die DNS-Anfrage intern weiter. Die Messzeit für diesen Weg enthält auch die Verarbeitung durch Caddy.",
+    "aliases": []
+  },
+  "CNAME": {
+    "full": "Canonical Name",
+    "short": "DNS-Eintrag, der einen Namen als Alias für einen anderen Domainnamen festlegt.",
+    "description": "Verweist statistik.example.com per CNAME auf tracker.example.org, folgt der DNS-Resolver diesem Verweis. Ein DNS-Filter kann beide Namen prüfen.",
+    "aliases": [
+      "CNAME-Eintrag",
+      "CNAME-Einträge",
+      "CNAME-Einträgen"
+    ]
+  },
+  "CPU": {
+    "full": "Central Processing Unit",
+    "short": "Prozessor, der die Anweisungen eines Programms ausführt.",
+    "description": "Ein Prozessor kann mehrere Kerne haben. Eine Last von 70 Prozent eines Kerns bedeutet deshalb bei einem Rechner mit mehreren Kernen deutlich weniger als 70 Prozent der gesamten Rechenleistung.",
+    "aliases": []
+  },
+  "DNS-Resolver": {
+    "full": "DNS-Resolver",
+    "short": "Dienst, der DNS-Anfragen beantwortet, etwa nach der IP-Adresse eines Domainnamens.",
+    "description": "Ein rekursiver Resolver sucht zunächst im Cache. Fehlt die Antwort, fragt er weitere DNS-Server ab. Ein lokaler Filter kann die Anfrage auch an einen öffentlichen Resolver wie Quad9 weiterleiten.",
+    "aliases": [
+      "DNS-Resolvern"
+    ]
+  },
+  "DoH": {
+    "full": "DNS over HTTPS",
+    "short": "Überträgt DNS-Anfragen und Antworten verschlüsselt über HTTPS.",
+    "description": "Das Gerät sendet DNS-Anfragen an eine HTTPS-Adresse. Bei Ostrich kann im Pfad dieser Adresse ein Gerätename stehen. Die Verschlüsselung schützt den Transport zum Resolver, der die Anfrage anschließend verarbeitet.",
+    "aliases": [
+      "DNS over HTTPS",
+      "DNS über HTTPS"
+    ]
+  },
+  "DoT": {
+    "full": "DNS over TLS",
+    "short": "Überträgt DNS-Anfragen und Antworten über eine eigene verschlüsselte TLS-Verbindung.",
+    "description": "Das Gerät baut eine TLS-Verbindung zum DNS-Server auf, üblicherweise über TCP-Port 853. Bei DoT gibt es keinen HTTP-Pfad. Ostrich nutzt für den Gerätenamen den Hostnamen.",
+    "aliases": [
+      "DNS over TLS",
+      "DNS über TLS"
+    ]
+  },
+  "GeoIP": {
+    "full": "Geografische Zuordnung von IP-Adressen",
+    "short": "Schätzt anhand einer IP-Adresse den geografischen Standort eines Netzanschlusses oder Servers.",
+    "description": "Eine GeoIP-Datenbank ordnet IP-Adressbereiche Regionen oder Städten zu. Bei Mobilfunk oder VPN kann etwa der Standort des Netzübergangs auf der Karte erscheinen, obwohl sich das Gerät ganz woanders befindet.",
+    "aliases": [
+      "GeoIP-Datenbank",
+      "GeoIP-Datenbanken"
+    ]
+  },
+  "IPv4": {
+    "full": "Internet Protocol Version 4",
+    "short": "Version des Internetprotokolls mit 32 Bit langen Adressen wie 192.0.2.1.",
+    "description": "IPv4-Adressen bestehen in der üblichen Schreibweise aus vier durch Punkte getrennten Zahlen. Im Heimnetz können mehrere Geräte über den Router dieselbe öffentliche IPv4-Adresse nutzen.",
+    "aliases": [
+      "IPv4-Adresse",
+      "IPv4-Adressen"
+    ]
+  },
+  "MiB": {
+    "full": "Mebibyte",
+    "short": "Einheit für Datenmengen. Ein MiB entspricht 1.048.576 Byte.",
+    "description": "Ein Mebibyte enthält 1.024 mal 1.024 Byte. Ein Megabyte (MB) steht dagegen für 1.000.000 Byte. Der Unterschied ist beim Vergleich von Speicherangaben wichtig.",
+    "aliases": [
+      "Mebibyte"
+    ]
+  },
+  "NextDNS": {
+    "full": "NextDNS",
+    "short": "DNS-Dienst, bei dem sich Filterregeln für Werbung, Tracker und schädliche Domains festlegen lassen.",
+    "description": "Über ein Profil lassen sich Blocklisten und Ausnahmen verwalten. Geräte, die dasselbe Profil verwenden, nutzen die gleichen Filterregeln, auch wenn sie in verschiedenen Netzen sind.",
+    "aliases": []
+  },
+  "NXDOMAIN": {
+    "full": "Non-Existent Domain",
+    "short": "DNS-Antwortcode, der meldet, dass der angefragte Name nicht existiert.",
+    "description": "Ein DNS-Filter kann NXDOMAIN auch für eine gesperrte Domain zurückgeben. Eine Anwendung erhält dann keine Zieladresse, obwohl die Domain außerhalb des Filters existieren kann.",
+    "aliases": []
+  },
+  "OISD": {
+    "full": "oisd",
+    "short": "Sammlung von Domainlisten zum Blockieren unerwünschter Anfragen, etwa für Werbung.",
+    "description": "Ein DNS-Filter kann die Listen von oisd abrufen und die enthaltenen Domains sperren. Die Variante oisd small umfasst eine kleinere Auswahl als oisd big.",
+    "aliases": [
+      "oisd",
+      "OISD small",
+      "oisd small",
+      "OISD big",
+      "oisd big"
+    ]
+  },
+  "Ostrich": {
+    "full": "Ostrich",
+    "short": "Selbst gehosteter DNS-Filter in Rust, der Anfragen an Werbe- und Trackingdomains blockiert.",
+    "description": "Ostrich prüft DNS-Anfragen gegen eigene Regeln und Blocklisten. Bei erlaubten Anfragen kann der Dienst die Antwort aus seinem Cache liefern oder einen weiteren DNS-Resolver fragen.",
+    "aliases": []
+  },
+  "Pi-hole": {
+    "full": "Pi-hole",
+    "short": "Selbst gehosteter DNS-Filter, der Anfragen an gesperrte Domains im Netzwerk blockiert.",
+    "description": "Pi-hole prüft DNS-Anfragen gegen Blocklisten und eigene Regeln. Geräte im Heimnetz können den Filter gemeinsam verwenden, wenn sie ihn als DNS-Server nutzen.",
+    "aliases": []
+  },
+  "Prefetch": {
+    "full": "Vorabaktualisierung im DNS-Cache",
+    "short": "Erneuert häufig abgefragte DNS-Einträge kurz vor Ablauf ihrer Gültigkeit.",
+    "description": "Fragt ein Gerät eine häufig genutzte Domain ab, kann der Resolver den Eintrag schon vor Ablauf seiner Gültigkeit im Hintergrund erneuern. Damit liegt die neue Antwort bei der nächsten Anfrage oft schon vor.",
+    "aliases": []
+  },
+  "Python": {
+    "full": "Python",
+    "short": "Programmiersprache, die sich unter anderem für Skripte und automatisierte Tests eignet.",
+    "description": "Beim Lasttest von Ostrich öffnet ein Python-Programm mehrere Verbindungen, sendet DNS-Anfragen und misst die Antwortzeiten. Wie schnell dieses Programm Anfragen senden kann, beeinflusst den gemessenen Durchsatz.",
+    "aliases": [
+      "Python-Client",
+      "Python-Prozess"
+    ]
+  },
+  "Quad9": {
+    "full": "Quad9",
+    "short": "Öffentlicher DNS-Dienst, dessen Standardresolver bekannte schädliche Domains sperrt.",
+    "description": "Ein lokaler DNS-Filter kann erlaubte Anfragen an Quad9 weiterleiten. Der Standardresolver unter 9.9.9.9 prüft die Namen unter anderem auf bekannte Phishing- und Schadsoftware-Domains.",
+    "aliases": []
+  },
+  "RAM": {
+    "full": "Random Access Memory",
+    "short": "Arbeitsspeicher, in dem laufende Programme ihre gerade benötigten Daten ablegen.",
+    "description": "Beim DNS-Filter belegen unter anderem die geladenen Blocklisten und der Cache Arbeitsspeicher. Eine zusätzliche Datenbank für die Kartenansicht kann den Bedarf erhöhen.",
+    "aliases": [
+      "Arbeitsspeicher"
+    ]
+  },
+  "StevenBlack": {
+    "full": "StevenBlack/hosts",
+    "short": "Projekt, das mehrere Quellen zu einer gemeinsamen Hosts-Datei für Domainfilter zusammenführt.",
+    "description": "Das Projekt führt Listen zusammen und entfernt doppelte Einträge. Ein DNS-Filter kann die Domainnamen aus der Hosts-Datei übernehmen, um etwa Werbung und Tracker zu blockieren.",
+    "aliases": [
+      "StevenBlack/hosts"
+    ]
+  },
+  "SVCB": {
+    "full": "Service Binding",
+    "short": "DNS-Eintrag, der auf einen Dienst verweist und Hinweise zum Verbindungsaufbau geben kann.",
+    "description": "Ein SVCB-Eintrag kann einen anderen Zielnamen, einen Port oder unterstützte Protokolle angeben. Ein DNS-Filter kann auch den darin genannten Zielnamen prüfen.",
+    "aliases": [
+      "SVCB-Eintrag",
+      "SVCB-Eintrags",
+      "SVCB-Einträge",
+      "SVCB-Einträgen"
+    ]
+  },
+  "WLAN": {
+    "full": "Wireless Local Area Network",
+    "short": "Lokales Netzwerk, mit dem sich Geräte per Funk verbinden.",
+    "description": "Im WLAN verbindet sich etwa ein Handy per Funk mit einem Access Point. Beim Wechsel ins Mobilfunknetz kann sich die öffentliche IP-Adresse ändern, die der DNS-Server sieht.",
+    "aliases": [
+      "WLANs"
+    ]
+  },
+  "x86_64": {
+    "full": "64-Bit-Architektur der x86-Familie",
+    "short": "Prozessorarchitektur, die unter anderem auf vielen Servern mit Intel- und AMD-Prozessoren zum Einsatz kommt.",
+    "description": "Für diese Architektur erstellte Programme lassen sich auf einem Raspberry Pi mit ARM-Prozessor nicht direkt ausführen. Für den Pi benötigt Ostrich deshalb einen eigenen Build.",
+    "aliases": [
+      "x86_64-Server",
+      "x86-64",
+      "AMD64"
+    ]
+  }
+}

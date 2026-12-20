@@ -35,7 +35,12 @@ CONTENT_IMAGE="${REGISTRY}/kernel-notes-content:${SHA}"
 
 mkdir -p "$DEPLOY_DIR"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+# Der Staging-Fallback ruht (docker pause), solange K3s denselben Stand
+# ausliefert. Für den Deploy aufwecken und den Standby-Controller anhalten.
+HOLD=/var/tmp/blog-standby.hold.staging
+touch "$HOLD" || true
+trap 'rm -rf "$TMP"; rm -f "$HOLD"' EXIT
+docker unpause kernel-notes-staging-blog 2>/dev/null || true
 
 curl -fsS --max-time 30 -o "$TMP/docker-compose.yml" \
   "https://raw.githubusercontent.com/${REPO}/${SHA}/ops/hetzner/staging/docker-compose.yml" \
