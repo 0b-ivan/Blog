@@ -1,4 +1,4 @@
-# promoted-release: v2.6.1 staging-sha 325d76066edeca62c754bd7fb200e37b3711d962
+# promoted-release: v2.6.2 staging-sha 7e5062a24598434ee7488963d3935eddd5d9bca7
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: blog-production
@@ -8,13 +8,13 @@ resources:
   - blog-failover-nodeport.yaml
 images:
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: 325d76066edeca62c754bd7fb200e37b3711d962
+    newTag: 7e5062a24598434ee7488963d3935eddd5d9bca7
   - name: ghcr.io/0b-ivan/kernel-notes-search
-    newTag: 325d76066edeca62c754bd7fb200e37b3711d962
+    newTag: 7e5062a24598434ee7488963d3935eddd5d9bca7
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: 325d76066edeca62c754bd7fb200e37b3711d962
+    newTag: 7e5062a24598434ee7488963d3935eddd5d9bca7
   - name: ghcr.io/0b-ivan/kernel-notes-status
-    newTag: 325d76066edeca62c754bd7fb200e37b3711d962
+    newTag: 7e5062a24598434ee7488963d3935eddd5d9bca7
   - name: ghcr.io/0b-ivan/kernel-notes-content
     newTag: c3632288cb8e37d7130356e3761c0f07a375bec8
 replicas:
@@ -35,7 +35,7 @@ patches:
         path: /spec/template/spec/containers/0/env/-
         value:
           name: BLOG_VERSION
-          value: "2.6.1"
+          value: "2.6.2"
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value:
@@ -45,7 +45,7 @@ patches:
         path: /spec/template/spec/containers/0/env/-
         value:
           name: BLOG_RELEASED_AT
-          value: "2026-12-19T15:57:17Z"
+          value: "2026-12-20T22:11:39Z"
   - path: content-blog-patch.yaml
   - path: content-search-patch.yaml
   - path: content-pdf-patch.yaml
