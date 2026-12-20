@@ -25,7 +25,7 @@ function parseHaproxyCsv(text) {
 function serverUp(rows, backend, server) {
   const row = rows.find((item) => item.backend === backend && item.server === server);
   if (!row) return null;
-  return /^(UP|NOLB)/.test(row.status);
+  return /^(UP|NOLB|no check)/.test(row.status);
 }
 
 function activeOrigin(k3sUp, hetznerUp) {

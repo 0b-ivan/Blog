@@ -294,6 +294,12 @@ jobs:
             "${HETZNER_USER}@${HETZNER_HOST}" bash -s -- "$COMMIT_SHA" <<'REMOTE'
           set -euo pipefail
           COMMIT_SHA="$1"
+
+          # Der Hetzner-Fallback ruht (docker pause), solange K3s denselben Stand
+          # ausliefert. Für den Deploy aufwecken und den Controller anhalten.
+          touch /var/tmp/blog-standby.hold.production || true
+          trap 'rm -f /var/tmp/blog-standby.hold.production' EXIT
+          docker unpause kernel-notes-blog 2>/dev/null || true
           ARCHIVE="/tmp/kernel-notes-content-${COMMIT_SHA}.tgz"
           STAGE="/tmp/kernel-notes-content-${COMMIT_SHA}"
           HELPER_IMAGE="alpine:3.22"
@@ -381,6 +387,12 @@ jobs:
           PDF_IMAGE="$3"
           CONTENT_CHANGED="$4"
           COMMIT_SHA="$5"
+
+          # Der Hetzner-Fallback ruht (docker pause), solange K3s denselben Stand
+          # ausliefert. Für den Deploy aufwecken und den Controller anhalten.
+          touch /var/tmp/blog-standby.hold.production || true
+          trap 'rm -f /var/tmp/blog-standby.hold.production' EXIT
+          docker unpause kernel-notes-blog 2>/dev/null || true
           BLOG_VERSION="$6"
           BLOG_RELEASE_NAME="$(printf '%s' "$7" | base64 -d)"
           BLOG_RELEASED_AT="$8"

@@ -51,7 +51,6 @@
   "part-5",
   "GB",
   "IO",
-  "RAM",
   "LiveSync",
   "Startup/Readiness",
   "PASS/FAIL",
@@ -89,5 +88,9 @@
   "-Kompatibilität",
   "1800 Sekunden",
   "0 Restarts",
-  "Stabilität"
+  "Stabilität",
+  "MacBook",
+  "Mobilfunk",
+  "YouTube-Werbung",
+  "Weltkarte"
 ]

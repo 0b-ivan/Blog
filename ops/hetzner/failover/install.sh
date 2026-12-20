@@ -81,9 +81,32 @@ TimeoutStartSec=300
 [Install]
 WantedBy=multi-user.target
 UNIT
+
+# 5b. Standby-Controller: pausiert den Hetzner-Fallback, solange K3s denselben
+#     Stand ausliefert, und nimmt ihn bei Abweichung oder Ausfall sofort wieder auf.
+cat > /etc/systemd/system/blog-standby.service <<UNIT
+[Unit]
+Description=Blog-Standby (Hetzner-Fallback pausieren/fortsetzen)
+Requires=docker.service
+After=docker.service blog-failover.service
+
+[Service]
+User=$SVC
+Group=$SVC
+SupplementaryGroups=docker
+ExecStart=/bin/sh $BASE/current/standby-controller.sh
+# Bei Stopp den Fallback sicher in Betrieb lassen.
+ExecStopPost=-/bin/sh -c 'docker unpause kernel-notes-blog kernel-notes-staging-blog 2>/dev/null || true'
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload
-systemctl enable blog-failover.service >/dev/null
+systemctl enable blog-failover.service blog-standby.service >/dev/null
 systemctl restart blog-failover.service
+systemctl restart blog-standby.service
 
 # 6. Prüfen
 sleep 10
