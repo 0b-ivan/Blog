@@ -51,7 +51,7 @@ Dafür hätte ich mir auch Pi-hole ins Heimnetz stellen und mich unterwegs per V
 
 Ich hatte einfach Lust, mal einen DNS-Server zu schreiben.
 
-Ein Hinweis vorab, damit das nicht falsch rüberkommt: Ich kann Rust noch nicht wirklich. Ich will es lernen, und dieses Projekt ist mein Lernprojekt. Gebaut habe ich Ostrich mit Hilfe von Claude, einer KI von Anthropic. Ich habe entschieden, was Ostrich können soll, habe getestet, Fehler gemeldet und Richtungen vorgegeben. Den Rust-Code hat zum großen Teil Claude geschrieben. Ich lese ihn und lerne daran, aber ich würde ihn heute noch nicht allein ohne Hilfe verantworten wollen. Wer den Quelltext liest, sollte das wissen.
+Ein Hinweis vorab, damit das nicht falsch ankommt: Ich kann Rust noch nicht wirklich. Ich will es lernen, und dieses Projekt ist mein Lernprojekt. Gebaut habe ich Ostrich mithilfe von Claude, einer KI von Anthropic. Ich habe entschieden, was Ostrich können soll, habe getestet, Fehler gemeldet und Richtungen vorgegeben. Den Rust-Code hat zum großen Teil Claude geschrieben. Ich lese ihn und lerne daran, aber ich würde ihn heute noch nicht allein ohne Hilfe verantworten wollen. Wer den Quelltext liest, sollte das wissen.
 
 ## Woher weiß Ostrich, dass die Anfrage von meinem Handy kommt?
 
