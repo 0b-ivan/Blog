@@ -76,7 +76,7 @@ Die folgenden Screenshots zeigen Demodaten aus Version 0.5.3, die Oberfläche ha
 
 Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irgendeiner App auf dem Handy nicht mehr. Und jetzt?
 
-Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche noch mal, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
+Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche erneut, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
 
 Im Screenshot sieht man auch, woher die Sperre kommt. `adservice.google.com` steht auf einer Blockliste, `tiktok.com` blockt der Dienst-Schalter für TikTok.
 
@@ -96,7 +96,7 @@ Angenommen, ich rufe diesen Blog auf. Ostrich fragt beim DNS-Resolver nach der I
 
 Jetzt sperre ich meinen eigenen Blog. Was passiert bei der nächsten Anfrage?
 
-Wenn ich zuerst im Cache nachschaue und die gespeicherte Antwort direkt zurückgebe, kann ich mir die Sperre erst mal sparen. Die IP-Adresse habe ich ja noch.
+Wenn ich zuerst im Cache nachschaue und die gespeicherte Antwort direkt zurückgebe, kann ich mir die Sperre erst einmal sparen. Die IP-Adresse habe ich ja noch.
 
 Deshalb habe ich den Filter vor den Cache gesetzt. **Ostrich prüft zuerst die Regeln und Blocklisten und schaut erst danach in den Cache.** Die Sperre greift damit bei der nächsten Anfrage, die bei Ostrich ankommt. Wie lange mein Browser die Adresse selbst noch kennt, ist eine andere Geschichte.
 
