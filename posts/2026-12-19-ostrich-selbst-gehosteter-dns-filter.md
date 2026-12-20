@@ -7,7 +7,7 @@ cover_subtitle: 'Wie ich meinen eigenen DNS-Filter in Rust geschrieben habe'
 status: publish
 date: 2026-12-19T00:00:00.000Z
 created_at: 2026-12-19T00:00:00.000Z
-updated_at: 2026-12-19T00:00:00.000Z
+updated_at: 2026-12-20T00:00:00.000Z
 author: obivan
 reviewed_by: pending
 category: Self-Hosting
@@ -62,11 +62,13 @@ Deshalb steckt der Gerätename bei Ostrich direkt in der Adresse des DNS-Servers
 - Bei **DNS over HTTPS (DoH)** schickt das Gerät die DNS-Anfrage über eine verschlüsselte HTTP-Verbindung. Den Namen hänge ich hinten an die URL, etwa `https://dns.example.com/dns-query/schluessel/handy`.
 - Bei **DNS over TLS (DoT)** schickt das Gerät die DNS-Anfrage direkt über eine TLS-Verbindung. Hier steckt der Name im Hostnamen, etwa `handy--schluessel.dns.example.com`.
 
-`schluessel` ist in beiden Beispielen ein Platzhalter. Für mein MacBook ersetze ich einfach `handy` durch `macbook-ivan`. Sobald die erste Anfrage im Log steht, taucht das Gerät in der Übersicht auf. Vorher anlegen muss ich es nicht.
+`schluessel` ist in beiden Beispielen ein Platzhalter. Für mein MacBook ersetze ich einfach `handy` durch `macbook-ivan`. Bei diesem gemeinsamen Schlüssel taucht ein Gerät in der Übersicht auf, sobald die erste Anfrage im Log steht. Vorher anlegen muss ich es dort nicht.
 
-Die folgenden Screenshots zeigen Demodaten.
+Inzwischen gibt es auch die strengere Variante: Jedes Gerät bekommt einen eigenen Schlüssel in der Adresse (`/dns-query/<schlüssel>`). Einen Zugang entziehe ich dann mit einem Klick, ohne die anderen Geräte anzufassen. Den gemeinsamen Schlüssel mit dem Gerätenamen am Ende gibt es weiter als „Altzugang“, und er lässt sich abschalten.
 
-![Geräteübersicht mit der Anzahl der DNS-Anfragen und der geblockten Anfragen je Gerät](/assets/posts/ostrich/02-geraete.png)
+Die folgenden Screenshots zeigen Demodaten aus Version 0.5.3.
+
+![Geräteübersicht mit Profil, Anfragen, geblockten Anfragen und geschätzter Datenersparnis je Gerät](/assets/posts/ostrich/02-geraete.png)
 
 ## Was habe ich jetzt schon wieder geblockt?
 
@@ -74,15 +76,15 @@ Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irge
 
 Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche noch mal, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
 
-Im Screenshot sieht man auch, woher die Sperre kommt. `doubleclick.net` steht auf einer Blockliste. `tiktok.com` habe ich im Beispiel selbst gesperrt.
+Im Screenshot sieht man auch, woher die Sperre kommt. `adservice.google.com` steht auf einer Blockliste, `tiktok.com` blockt der Dienst-Schalter für TikTok.
 
-![Im Log steht bei doubleclick.net als Grund „Liste“ und bei tiktok.com „Regel: blocken“](/assets/posts/ostrich/01-log.png)
+![Im Log steht bei adservice.google.com die Demo-Werbeliste als Grund und bei tiktok.com „Dienst: TikTok“](/assets/posts/ostrich/01-log.png)
 
 Beim Filtern habe ich meinen eigenen Regeln Vorrang vor den Listen gegeben. Eine ausdrückliche Freigabe gewinnt dabei gegen eine Sperre. So kann ich zum Beispiel `example.com` samt allen Subdomains sperren und `login.example.com` trotzdem erlauben.
 
-Die Blocklisten binde ich per URL ein. Im Beispiel sind das StevenBlack und OISD small. Ostrich aktualisiert die Listen standardmäßig einmal am Tag.
+Die Blocklisten binde ich per URL ein, zum Beispiel StevenBlack oder OISD small. Ostrich versteht das Hosts-Format, die AdBlock-Schreibweise und reine Domainlisten und aktualisiert sie standardmäßig einmal am Tag. Daneben gibt es fertige Schalter für Kategorien wie Werbung und Tracker, Erwachsenes oder Glücksspiel.
 
-![Die Blocklisten von StevenBlack und OISD small mit rund 158.000 aktiven Domains](/assets/posts/ostrich/03-listen.png)
+![Die Listen-Seite mit Schaltern für die Kategorien Werbung und Tracker, Erwachsenes und Glücksspiel](/assets/posts/ostrich/03-listen.png)
 
 Und wie sieht es mit YouTube-Werbung aus? Wenn das Video und die Werbung über dieselbe Domain kommen, kann ich per DNS nur beides zusammen blocken. Dann ist die Werbung zwar weg, das Video allerdings auch.
 
@@ -181,7 +183,9 @@ Beim Entwickeln hatte ich einen Raspberry Pi Zero der ersten Generation mit 512 
 
 DNS-Server und Weboberfläche habe ich in eine einzige ausführbare Datei gepackt. Das HTML rendere ich direkt in Rust. Fürs Logging reicht mir eine komprimierte Datei pro Tag. Einen separaten Datenbankserver spare ich mir damit auch.
 
-Den Build für den ARMv6-Prozessor des Pi Zero habe ich im Emulator getestet. Für den Test habe ich `ads.example.com` auf die Blockliste gesetzt und die Domain per DNS over HTTPS abgefragt. Ostrich hat wie erwartet mit `NXDOMAIN` geantwortet. Für das anfragende Gerät sieht es damit so aus, als gäbe es die Domain gar nicht.
+Den Build für den ARMv6-Prozessor des Pi Zero habe ich damals im Emulator getestet. Für den Test habe ich `ads.example.com` auf die Blockliste gesetzt und die Domain per DNS over HTTPS abgefragt. Ostrich hat wie erwartet mit `NXDOMAIN` geantwortet. Für das anfragende Gerät sieht es damit so aus, als gäbe es die Domain gar nicht.
+
+Das ist inzwischen überholt: Der Pi Zero ist keine Zielplattform mehr. Ostrich gibt es als Image für amd64 und arm64, und die Karte ist immer enthalten.
 
 ## Und dann habe ich noch eine Weltkarte eingebaut
 
@@ -191,8 +195,24 @@ Ich wollte wissen, wo die Server stehen, deren IP-Adressen ich über DNS zurück
 
 So viel zum Thema „Wie wenig RAM brauche ich eigentlich?“
 
-Bei Hetzner läuft die Karte mit. Beim Build für den Pi Zero fliegt sie schon beim Kompilieren raus. Wie viel Arbeitsspeicher diese Variante auf dem Pi tatsächlich braucht, kann ich aus der Messung in Falkenstein nicht ableiten.
+Die Karte ist optional und lässt sich ein- und ausschalten. Ist sie aus, liegt die Standortdatenbank nicht im Speicher, und der Reiter verschwindet. Wie viel Arbeitsspeicher Ostrich ohne Karte braucht, habe ich nicht gemessen.
 
-Eigentlich wollte ich nur auf meinem Handy Werbung blocken. Jetzt habe ich einen DNS-Server mit Weltkarte.
+## Und dann kam noch mehr dazu
 
-*Als Lizenz für Ostrich habe ich die AGPL-3.0 gewählt. Das Repository ist aktuell noch privat.*
+Aus „ein Gerät, eine Liste“ ist danach mehr geworden, als ich anfangs vorhatte:
+
+- **Profile:** Ein Profil bündelt Regeln, Listen, Dienste, Sichere Suche und Zeitpläne. Jedes Gerät gehört zu genau einem Profil. Das Profil „Kinder“ sperrt zum Beispiel TikTok, „Standard“ nicht. Beim Anlegen gibt es Vorlagen wie „Nur Werbung“, „Streng“, „Kind“ und „Fokus (Arbeit)“.
+- **Dienste und Zeitpläne:** 18 Dienste lassen sich mit einem Schalter sperren, auf Wunsch nur zu bestimmten Zeiten.
+- **Sicherheit:** Neu registrierte Domains, DynDNS-Anbieter und einige Missbrauchs-Endungen lassen sich blocken.
+- **Mehrere Nutzer:** Familie oder Freunde bekommen ein eigenes Login mit eigenen Profilen. Ich sehe von ihnen nur Zähler, außer sie geben das Log frei. Dazu kommt Anmeldung per SSO (OpenID Connect), bei mir mit Authentik.
+- **Unbound:** Ein lokaler rekursiver Resolver läuft als Begleitdienst mit. Ostrich vergleicht ihn mit dem aktiven Upstream und empfiehlt das Umschalten, wenn er warm ist. Umgeschaltet wird nur auf Knopfdruck.
+- **Ersparnis:** Die Statistik schätzt, wie viele Daten die geblockten Anfragen gespart haben. Das ist eine Schätzung, keine Messung.
+- **Export und Import:** Die Konfiguration lässt sich als Datei sichern und auf einem anderen Server wieder einspielen.
+
+![Die Profil-Seite mit den Profilen Standard, Kinder und weiteren](/assets/posts/ostrich/05-profile.png)
+
+Das Ganze ist noch jung. Version 0.1.0 lief am 19. Dezember, Version 0.5.3 steht am 20. Dezember. Ein Dauerbetrieb über Wochen steht noch aus.
+
+Eigentlich wollte ich nur auf meinem Handy Werbung blocken. Jetzt habe ich einen DNS-Server mit Weltkarte, Profilen und Single Sign-On.
+
+*Stand dieses Artikels: Version 0.5.3 vom 20. Dezember 2026. Ostrich steht unter der AGPL-3.0. Wer es ohne die AGPL-Pflichten nutzen will, etwa in einem geschlossenen Produkt, bekommt auf Anfrage eine kommerzielle Lizenz. Der Quelltext liegt auf [GitHub](https://github.com/0b-ivan/ostrich).*
