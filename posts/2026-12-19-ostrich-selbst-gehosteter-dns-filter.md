@@ -226,7 +226,7 @@ Das war kein gerader Weg. Ein paar Stellen, an denen ich umkehren musste:
 - **Der Weg zu Unbound.** Gestartet bin ich mit Quad9 als Upstream, weil es sicher ist. Der Preis war die Wartezeit bei Anfragen, die nicht im Cache liegen: grob 100 ms, später auch deutlich mehr. Ich habe das erst mit Cache, Serve-Stale, Prefetch und einem Vorwärmen der häufigsten Domains abgefedert. Dann kam ein Ausweich-Upstream dazu, danach die Wahl des Upstreams pro Profil. Zum Schluss habe ich Unbound als lokalen Begleitdienst eingebaut (nur auf dem eigenen Rechner erreichbar). Ostrich schaut sich im eigenen Traffic an, ob Unbound warm genug ist, und empfiehlt dann das Umschalten. Ich hätte früher fragen sollen, ob ich überhaupt einen fremden Upstream brauche, statt zuerst um die Langsamkeit herumzubauen.
 - **Logs als Dateien.** Zustand in einer Datei und Logs als Tagesdateien klangen schlank. Sobald ich im Log suchen wollte, war das zu wenig. Seit 0.6.0 liegt beides in SQLite, die Log-Seite durchsucht das ganze gespeicherte Log.
 
-Dazu kamen Fehler im Betrieb, und die waren lehrreicher als die Planänderungen:
+Dazu kamen Fehler im Betrieb, und die waren lehrreicher als die Kurswechsel:
 
 - **Der Server lief auf einem ungeprüften Stand.** Der Server hat das Image mit dem Tag `:main` gezogen. Dadurch lief eine Version, die sich als 0.5.5 meldete, aber die SQLite-Umstellung noch gar nicht enthielt. Seitdem gibt es feste Versions-Tags, und aktualisiert wird nur auf Klick.
 - **Direkt auf `main` gepusht.** Das war am Anfang bequem und hat später Ärger gemacht. Heute geht jede Änderung über einen eigenen Branch und einen Pull Request, den ich per Squash mergen.
