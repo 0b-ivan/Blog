@@ -51,6 +51,8 @@ Dafür hätte ich mir auch Pi-hole ins Heimnetz stellen und mich unterwegs per V
 
 Ich hatte einfach Lust, mal einen DNS-Server zu schreiben.
 
+Ein Hinweis vorab, damit das nicht falsch ankommt: Ich kann Rust noch nicht wirklich. Ich will es lernen, und dieses Projekt ist mein Lernprojekt. Gebaut habe ich Ostrich mithilfe von Claude, einer KI von Anthropic. Ich habe entschieden, was Ostrich können soll, habe getestet, Fehler gemeldet und Richtungen vorgegeben. Den Rust-Code hat zum großen Teil Claude geschrieben. Ich lese ihn und lerne daran, aber ich würde ihn heute noch nicht allein ohne Hilfe verantworten wollen. Wer den Quelltext liest, sollte das wissen.
+
 ## Woher weiß Ostrich, dass die Anfrage von meinem Handy kommt?
 
 Mein Handy und mein MacBook hängen zu Hause im selben WLAN. Über IPv4 sieht mein Server in der Regel für beide Geräte dieselbe öffentliche IP-Adresse. Gehe ich mit dem Handy vor die Tür und wechsle ins Mobilfunknetz, habe ich plötzlich eine andere.
@@ -66,7 +68,7 @@ Deshalb steckt der Gerätename bei Ostrich direkt in der Adresse des DNS-Servers
 
 Inzwischen gibt es auch die strengere Variante: Jedes Gerät bekommt einen eigenen Schlüssel in der Adresse (`/dns-query/<schlüssel>`). Einen Zugang entziehe ich dann mit einem Klick, ohne die anderen Geräte anzufassen. Den gemeinsamen Schlüssel mit dem Gerätenamen am Ende gibt es weiter als „Altzugang“, und er lässt sich abschalten.
 
-Die folgenden Screenshots zeigen Demodaten aus Version 0.5.3.
+Die folgenden Screenshots zeigen Demodaten aus Version 0.5.3, die Oberfläche hat sich seitdem im Detail geändert.
 
 ![Geräteübersicht mit Profil, Anfragen, geblockten Anfragen und geschätzter Datenersparnis je Gerät](/assets/posts/ostrich/02-geraete.png)
 
@@ -74,7 +76,7 @@ Die folgenden Screenshots zeigen Demodaten aus Version 0.5.3.
 
 Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irgendeiner App auf dem Handy nicht mehr. Und jetzt?
 
-Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche noch mal, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
+Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche erneut, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
 
 Im Screenshot sieht man auch, woher die Sperre kommt. `adservice.google.com` steht auf einer Blockliste, `tiktok.com` blockt der Dienst-Schalter für TikTok.
 
@@ -94,7 +96,7 @@ Angenommen, ich rufe diesen Blog auf. Ostrich fragt beim DNS-Resolver nach der I
 
 Jetzt sperre ich meinen eigenen Blog. Was passiert bei der nächsten Anfrage?
 
-Wenn ich zuerst im Cache nachschaue und die gespeicherte Antwort direkt zurückgebe, kann ich mir die Sperre erst mal sparen. Die IP-Adresse habe ich ja noch.
+Wenn ich zuerst im Cache nachschaue und die gespeicherte Antwort direkt zurückgebe, kann ich mir die Sperre erst einmal sparen. Die IP-Adresse habe ich ja noch.
 
 Deshalb habe ich den Filter vor den Cache gesetzt. **Ostrich prüft zuerst die Regeln und Blocklisten und schaut erst danach in den Cache.** Die Sperre greift damit bei der nächsten Anfrage, die bei Ostrich ankommt. Wie lange mein Browser die Adresse selbst noch kennt, ist eine andere Geschichte.
 
@@ -181,7 +183,7 @@ Die 16 GB RAM bei Hetzner brauche ich für meinen DNS-Filter sicher nicht. Aber 
 
 Beim Entwickeln hatte ich einen Raspberry Pi Zero der ersten Generation mit 512 MB RAM im Hinterkopf. Der ganze Stack inklusive Blocklisten, Cache, Logging und Weboberfläche sollte im Idealfall auch darauf laufen.
 
-DNS-Server und Weboberfläche habe ich in eine einzige ausführbare Datei gepackt. Das HTML rendere ich direkt in Rust. Fürs Logging reicht mir eine komprimierte Datei pro Tag. Einen separaten Datenbankserver spare ich mir damit auch.
+DNS-Server und Weboberfläche habe ich in eine einzige ausführbare Datei gepackt. Das HTML rendere ich direkt in Rust. Fürs Logging hatte ich anfangs eine komprimierte Datei pro Tag, inzwischen ist es SQLite. Einen separaten Datenbankserver brauche ich trotzdem nicht. Warum ich umgestiegen bin, steht weiter unten.
 
 Den Build für den ARMv6-Prozessor des Pi Zero habe ich damals im Emulator getestet. Für den Test habe ich `ads.example.com` auf die Blockliste gesetzt und die Domain per DNS over HTTPS abgefragt. Ostrich hat wie erwartet mit `NXDOMAIN` geantwortet. Für das anfragende Gerät sieht es damit so aus, als gäbe es die Domain gar nicht.
 
@@ -211,8 +213,32 @@ Aus „ein Gerät, eine Liste“ ist danach mehr geworden, als ich anfangs vorha
 
 ![Die Profil-Seite mit den Profilen Standard, Kinder und weiteren](/assets/posts/ostrich/05-profile.png)
 
-Das Ganze ist noch jung. Version 0.1.0 lief am 19. Dezember, Version 0.5.3 steht am 20. Dezember. Ein Dauerbetrieb über Wochen steht noch aus.
+## Wo ich falsch abgebogen bin
+
+Das war kein gerader Weg. Ein paar Stellen, an denen ich umkehren musste:
+
+- **Erst Go, dann Rust.** Zuerst wollte ich Go nehmen. Dann habe ich mich für Rust entschieden, und alles, was vorher zu Go gesagt war, galt nicht mehr. Das war eine Entscheidung vor dem ersten Code. Mitten im Projekt wäre sie teuer geworden.
+- **Der Umfang hat gependelt.** Erst sollte es eine Lösung für Familie und mehrere Mandanten werden. Dann habe ich auf „nur ich“ zusammengestrichen. Jetzt gibt es doch Nutzer, Rollen und SSO. Der Umweg war nicht umsonst, denn ich hatte die Datenbasis schon so angelegt, dass Nutzer später passen. Gespart habe ich mir die Zeit zwischendurch trotzdem nicht ganz.
+- **Pi Zero und Mikrocontroller.** Mein Ziel war anfangs, dass es notfalls auf einem winzigen Gerät läuft. Den Mikrocontroller habe ich früh verworfen, weil Blocklisten und TLS dafür zu viel brauchen. Den Pi Zero habe ich länger mitgeschleppt und erst später gestrichen.
+- **Das Mockup war zu streng.** Ich wollte die Oberfläche streng in zwei Farben. Auf dem Bildschirm wirkte das unruhig, mir fehlten Grautöne. Jetzt gibt es Abstufungen.
+- **Admin-Oberfläche erst hinter Cloudflare Access.** Ich hatte sie zuerst dahinter versteckt und das später wieder abgebaut. Stattdessen sichert Ostrich die Oberfläche selbst, unter anderem mit einer Login-Sperre.
+- **YouTube-Werbung.** Ich habe zu lange gehofft, dass sich auch die Werbung bei YouTube per DNS blocken lässt. Geht nicht: Die Werbung kommt von denselben Domains wie die Videos, und oft steckt sie direkt im Videostrom. Sperre ich die Domain, ist das Video weg. Meine Antwort darauf war ein Proxy, der den verschlüsselten Verkehr aufbricht. Die Prüfung hat mir davon abgeraten: Die iOS-App könnte die Zertifikate fest hinterlegt haben, und wenn die Werbung im Videostrom steckt, nützt auch der Proxy nichts. Erst ein Selbsttest soll zeigen, ob sich der Aufwand lohnt. Bis dahin liegt das Vorhaben auf Eis, und mein Fehler war, die Grenze von DNS nicht ernst genug zu nehmen.
+- **Der Weg zu Unbound.** Gestartet bin ich mit Quad9 als Upstream, weil es sicher ist. Der Preis war die Wartezeit bei Anfragen, die nicht im Cache liegen: grob 100 ms, später auch deutlich mehr. Ich habe das erst mit Cache, Serve-Stale, Prefetch und einem Vorwärmen der häufigsten Domains abgefedert. Dann kam ein Ausweich-Upstream dazu, danach die Wahl des Upstreams pro Profil. Zum Schluss habe ich Unbound als lokalen Begleitdienst eingebaut (nur auf dem eigenen Rechner erreichbar). Ostrich schaut sich im eigenen Traffic an, ob Unbound warm genug ist, und empfiehlt dann das Umschalten. Ich hätte früher fragen sollen, ob ich überhaupt einen fremden Upstream brauche, statt zuerst um die Langsamkeit herumzubauen.
+- **Logs als Dateien.** Zustand in einer Datei und Logs als Tagesdateien klangen schlank. Sobald ich im Log suchen wollte, war das zu wenig. Seit 0.6.0 liegt beides in SQLite, die Log-Seite durchsucht das ganze gespeicherte Log.
+
+Dazu kamen Fehler im Betrieb, und die waren lehrreicher als die Kurswechsel:
+
+- **Der Server lief auf einem ungeprüften Stand.** Der Server hat das Image mit dem Tag `:main` gezogen. Dadurch lief eine Version, die sich als 0.5.5 meldete, aber die SQLite-Umstellung noch gar nicht enthielt. Seitdem gibt es feste Versions-Tags, und aktualisiert wird nur auf Klick.
+- **Direkt auf `main` gepusht.** Das war am Anfang bequem und hat später Ärger gemacht. Heute geht jede Änderung über einen eigenen Branch und einen Pull Request, den ich per Squash mergen.
+- **Merge-Konflikte bei parallelen Pull Requests.** Wenn mehrere Änderungen gleichzeitig laufen, geraten sie sich bei Dateien in die Quere, die jeder anfasst, vor allem beim Changelog und bei der Admin-Seite. Das kostet jedes Mal Zeit.
+- **Die Sicherung per `cp` scheiterte.** Ein Teil der Dateien gehört `root`. Ich hatte das erst bemerkt, als die Kopie unvollständig war.
+- **Karte nach dem Neustart leer.** Die Kartendaten lagen nur im Arbeitsspeicher. Nach einem Neustart war sie leer, bis neue Anfragen kamen.
+- **Zwei SSO-Konten, eine Verwechslung.** Zwei Konten hatten denselben Anzeigenamen, und ich habe sie bei den Rollen verwechselt. Seitdem zeigt das Menü Konto und Rolle, das Log nennt den Anfang der Kennung, und eine geänderte Rolle beendet ältere Sitzungen sofort.
+
+Was ich daraus mitnehme: Vieles davon wäre früher aufgefallen, wenn ich nach jeder Änderung auf dem Server nachgesehen hätte, was wirklich läuft, statt anzunehmen, dass es der letzte Stand ist. Und eine Entscheidung darf man ändern, solange man vorher aufschreibt, warum.
+
+Das Ganze ist noch jung. Version 0.1.0 lief am 19. Dezember, Version 0.7.0 steht am 20. Dezember. Ein Dauerbetrieb über Wochen steht noch aus.
 
 Eigentlich wollte ich nur auf meinem Handy Werbung blocken. Jetzt habe ich einen DNS-Server mit Weltkarte, Profilen und Single Sign-On.
 
-*Stand dieses Artikels: Version 0.5.3 vom 20. Dezember 2026. Ostrich steht unter der AGPL-3.0. Wer es ohne die AGPL-Pflichten nutzen will, etwa in einem geschlossenen Produkt, bekommt auf Anfrage eine kommerzielle Lizenz. Der Quelltext liegt auf [GitHub](https://github.com/0b-ivan/ostrich).*
+*Stand dieses Artikels: Version 0.7.0 vom 20. Dezember 2026. Ostrich steht unter der AGPL-3.0. Wer es ohne die AGPL-Pflichten nutzen will, etwa in einem geschlossenen Produkt, bekommt auf Anfrage eine kommerzielle Lizenz. Der Quelltext liegt auf [GitHub](https://github.com/0b-ivan/ostrich).*
