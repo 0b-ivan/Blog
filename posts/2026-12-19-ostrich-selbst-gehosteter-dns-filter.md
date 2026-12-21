@@ -64,7 +64,7 @@ Dafür lege ich unter „Geräte“ mein Handy an, gebe ihm den Namen `handy` un
 
 ![Geräte mit ihrem Profil, der letzten Aktivität und der Zahl der Anfragen. Unter der Tabelle lässt sich ein Gerät anlegen.](/assets/posts/ostrich/v0.10.0/geraete.png)
 
-Für die Einrichtung bekomme ich einen Link, der sieben Tage gültig ist. Auf dem iPhone kann ich auch den QR-Code scannen und das Konfigurationsprofil installieren. Unter Android trage ich den Hostnamen bei „Privates DNS“ ein.
+Für die Einrichtung bekomme ich einen Link, der sieben Tage gültig ist. Auf dem iPhone kann ich auch den QR-Code scannen und das signierte Konfigurationsprofil installieren. Unter Android trage ich den Hostnamen bei „Privates DNS“ ein.
 
 Wo steckt jetzt der Schlüssel? Bei **DNS over HTTPS (DoH)** in der Adresse, etwa `https://dns.example.com/dns-query/schluessel`. Bei **DNS over TLS (DoT)** steckt er im Hostnamen, etwa `schluessel.dns.example.com`. Beide Varianten verschlüsseln die DNS-Anfragen auf dem Weg zu Ostrich.
 
@@ -78,7 +78,7 @@ Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irge
 
 Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche erneut, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
 
-![Das Log zeigt zwei geblockte Anfragen des iPhones an criteo.com. Als Grund steht daneben die Demo-Werbeliste.](/assets/posts/ostrich/v0.10.0/log.png)
+![Das Log zeigt zwei geblockte Anfragen an dieselbe Domain. Daneben steht, welche Werbeliste die Sperre ausgelöst hat.](/assets/posts/ostrich/v0.10.0/log.png)
 
 Beim Filtern habe ich meinen eigenen Regeln Vorrang vor den Listen gegeben. Eine ausdrückliche Freigabe gewinnt dabei gegen eine Sperre. So kann ich zum Beispiel `example.com` samt allen Subdomains sperren und `login.example.com` trotzdem erlauben.
 
@@ -94,13 +94,15 @@ Ostrich kann alle Anfragen protokollieren, nur die geblockten oder gar keine. Wi
 
 ![In den Einstellungen sind alle Anfragen und sieben Tage Aufbewahrung ausgewählt. Darunter lässt sich die Weltkarte abschalten.](/assets/posts/ostrich/v0.10.0/einstellungen.png)
 
-**Auch bei ausgeschaltetem Log zählt die Statistik weiter.** In der gemeinsamen Rangliste können zum Beispiel die am häufigsten angefragten Domains auftauchen. Wer gerade welche Domain aufgerufen hat, steht in dieser Liste nicht.
+Auch bei ausgeschaltetem Log **zählt die Statistik weiter**. In der gemeinsamen Rangliste können zum Beispiel die am häufigsten angefragten Domains auftauchen. Wer gerade welche Domain aufgerufen hat, steht in dieser Liste nicht.
 
 Für Familie und Freunde gibt es eigene Konten. In der Oberfläche sehe ich die einzelnen Anfragen eines normalen Nutzers erst, wenn er sein Log freigibt. Bei Kinderprofilen sehe ich als Admin die protokollierten Anfragen immer. Für die Anmeldung nutze ich Authentik mit Single Sign-On.
 
 ## Was verrät mein DNS-Server noch an Quad9?
 
 Fragt mein Handy nach der IP-Adresse von `blog.obivan.org`, prüft Ostrich erst meine Regeln und Blocklisten. Darf die Anfrage durch, schaut Ostrich im Cache nach. Fehlt die Antwort, fragt Ostrich in meinem ursprünglichen Setup bei Quad9 nach. Damit sieht Quad9 diese Anfrage auch.
+
+Und wenn die Antwort schon im Cache liegt? Bei häufig genutzten Domains erneuert Ostrich den Eintrag kurz vor Ablauf im Hintergrund. Durch diesen **Prefetch** kann Quad9 also auch dann eine Anfrage bekommen, wenn mein Handy seine Antwort schon hat.
 
 Eine Domain kann sich allerdings hinter einer anderen verstecken. Nehmen wir an, `statistik.example.com` ist ein Alias für `tracker.example.org`. So einen Verweis nennt man im DNS **CNAME**. Auf meiner Blockliste steht nur die zweite Domain.
 
@@ -174,13 +176,13 @@ Mit 16 Verbindungen habe ich also mehr Anfragen pro Sekunde durchbekommen als mi
 
 Eine Grenze habe ich selbst eingebaut. Ostrich nimmt maximal 256 gleichzeitige DoT-Verbindungen an. Solange alle belegt sind, weist Ostrich weitere Verbindungen ab.
 
-Seit Version 0.9.0 greift zusätzlich ein Rate Limiting. Standardmäßig sind im Schnitt 100 Anfragen pro Sekunde je Client-Adresse und je Gerät erlaubt. Wer heute mit einem Gerät den Test wiederholt, läuft mit den Voreinstellungen also ziemlich schnell in diese Grenze.
+Mit Version 0.9.0 ist Rate Limiting dazugekommen. Standardmäßig sind im Schnitt 100 Anfragen pro Sekunde je Client-Adresse und je Gerät erlaubt. Wer heute mit einem Gerät den Test wiederholt, läuft mit den Voreinstellungen also ziemlich schnell in diese Grenze.
 
 ## Was hat der Raspberry Pi damit zu tun?
 
 Die 16 GB RAM bei Hetzner brauche ich für meinen DNS-Filter sicher nicht. Aber wie viel braucht er denn jetzt wirklich?
 
-**Mit Weltkarte und Standortdatenbank lag der Speicherverbrauch zwischen 212 und 262 MiB.** Unter Last blieb er im selben Bereich wie im Leerlauf. Die CPU-Auslastung lag im Leerlauf bei 0 % und unter Last in der Spitze bei rund 70 % eines einzelnen Kerns.
+Mit Weltkarte und Standortdatenbank lag der Speicherverbrauch **zwischen 212 und 262 MiB**. Unter Last blieb er im selben Bereich wie im Leerlauf. Die CPU-Auslastung lag im Leerlauf bei 0 % und unter Last in der Spitze bei rund 70 % eines einzelnen Kerns.
 
 Beim Entwickeln hatte ich einen Raspberry Pi Zero der ersten Generation mit 512 MB RAM im Hinterkopf. Der ganze Stack inklusive Blocklisten, Cache, Logging und Weboberfläche sollte im Idealfall auch darauf laufen.
 

@@ -196,6 +196,16 @@
       "Arbeitsspeicher"
     ]
   },
+  "Rust": {
+    "full": "Rust",
+    "short": "Programmiersprache, die viele Fehler im Umgang mit Speicher bereits beim Übersetzen erkennt.",
+    "description": "In Rust regeln Besitz und Ausleihen, wie lange Daten gültig sind und wer sie verändern darf. Bei Ostrich sind sowohl die Verarbeitung der DNS-Anfragen als auch die Weboberfläche in Rust geschrieben.",
+    "aliases": [
+      "Rust-Programm",
+      "Rust-Code",
+      "Rust-Codes"
+    ]
+  },
   "Serve Stale": {
     "full": "Serve Stale",
     "short": "Verfahren, bei dem ein DNS-Resolver vorübergehend eine abgelaufene Antwort aus dem Cache ausliefert.",

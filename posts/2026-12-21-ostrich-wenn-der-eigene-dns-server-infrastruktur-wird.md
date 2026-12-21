@@ -21,6 +21,11 @@ tags:
   - Docker
   - SQLite
   - Monitoring
+search_queries:
+  - query: Wie betreibe ich Ostrich mit Quad9 und Unbound als DNS-Resolver?
+    maxRank: 3
+  - query: Wie funktionieren Updates und Rollbacks bei Ostrich mit SQLite?
+    maxRank: 3
 cover_provider: openai
 cover_focus: center
 cover_image: /assets/covers/2026-12-21-ostrich-wenn-der-eigene-dns-server-infrastruktur-wird.jpg
@@ -59,7 +64,7 @@ Wenn ein häufig angefragter Eintrag bald abläuft, erneuert Ostrich ihn schon m
 
 Das hilft mir bei meinem Blog. Bei einem zufällig erzeugten Namen, den der Server zum ersten Mal sieht, hilft mir das alles herzlich wenig.
 
-Irgendwann habe ich mich gefragt, warum ich so viel Zeit damit verbringe, um meinen DNS-Resolver herumzuprogrammieren. Ich könnte doch auch mal einen anderen ausprobieren.
+Irgendwann habe ich mich gefragt, warum ich eigentlich so viel Zeit in den Cache stecke, wenn ich doch gerade bei der ersten Anfrage so lange warte. Ich könnte doch auch mal einen anderen ausprobieren.
 
 ## Quad9 oder Unbound?
 
@@ -115,11 +120,11 @@ Für einen Umzug kann ich die Konfiguration exportieren. Das ist praktisch, wenn
 
 Bei meinem ersten Versuch mit `cp` gehörte ein Teil der Dateien `root`. Aufgefallen ist mir das, als die Kopie schon unvollständig war.
 
-Heute verwende ich feste Versions-Tags. Für ein Update über die Oberfläche lädt der Updater erst das neue Image herunter. Dann hält er Ostrich an, sichert das Datenverzeichnis und startet die neue Version. Kommt sie nicht sauber hoch, spielt er die Sicherung zurück und startet wieder das vorherige Image.
+Heute verwende ich feste Image-Tags. Wenn ich in der Oberfläche auf „Update“ klicke, lädt ein eigener Dienst erst das neue Image herunter. Dann hält er Ostrich an, sichert das Datenverzeichnis und startet die neue Version. Kommt sie nicht sauber hoch, spielt er die Sicherung zurück und startet wieder das vorherige Image.
 
-Warum ich beim Rollback auch die Daten brauche? Mit Version 0.10.0 ist zum Beispiel die Spracheinstellung pro Benutzer dazugekommen. Dafür habe ich das Datenbankschema geändert. Eine 0.9er-Version startet mit diesem neueren Schema nicht mehr. Nur das alte Image einzutragen hätte mir also wenig gebracht.
+Warum ich beim Rollback auch die Daten brauche? Mit Version 0.10.0 ist zum Beispiel die Spracheinstellung pro Benutzer dazugekommen. Dafür habe ich das Datenbankschema geändert. Ostrich 0.9.0 startet mit diesem neueren Schema nicht mehr. Nur das alte Image einzutragen hätte mir also wenig gebracht.
 
-Für den Knopf in der Oberfläche läuft ein eigener Container mit Zugriff auf den Docker-Socket. Wer das vermeiden möchte, kann das Update auf dem Server über `deploy/update.sh` anstoßen. Das Skript sichert die Konfigurationsdatenbank noch im laufenden Betrieb. Beim Update über die Oberfläche steht Ostrich schon während der Sicherung.
+Der Dienst für die Updates läuft in einem eigenen Container mit Zugriff auf den Docker-Socket. Wer das vermeiden möchte, kann das Update auf dem Server über `deploy/update.sh` anstoßen. Das Skript sichert die Konfigurationsdatenbank noch im laufenden Betrieb. Beim Update über die Oberfläche steht Ostrich schon während der Sicherung.
 
 ## Mit welchem Konto bin ich gerade angemeldet?
 
@@ -127,7 +132,7 @@ Noch so eine Kleinigkeit, die mir erst im Betrieb aufgefallen ist. Zwei meiner S
 
 Seit Version 0.7.1 stehen im Menü der Anmeldename und die Rolle. Im Log sehe ich zusätzlich den Anfang der Kennung, die Authentik beim Login übermittelt. Meldet sich dasselbe Konto mit einer anderen Rolle erneut an, beendet Ostrich die älteren Sitzungen mit der bisherigen Rolle.
 
-## Was ich beim nächsten Mal zuerst prüfen würde
+## Was ich nach einem Update zuerst prüfen würde
 
 Ich würde mir die Versionsnummer ansehen. Und dann nachschauen, welches Image wirklich läuft, ob die Daten nach dem Neustart noch da sind und ob mein Handy über Mobilfunk den Blog aufrufen kann.
 
