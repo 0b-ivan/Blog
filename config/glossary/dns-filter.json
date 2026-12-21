@@ -8,6 +8,21 @@
       "GNU AGPLv3"
     ]
   },
+  "arm64": {
+    "full": "64-Bit-Architektur von Arm",
+    "short": "Prozessorarchitektur, die etwa auf neueren Raspberry-Pi-Modellen genutzt wird.",
+    "description": "Ein für arm64 gebautes Image benötigt ein passendes 64-Bit-System. Der erste Raspberry Pi Zero hat einen 32-Bit-Prozessor.",
+    "aliases": [
+      "ARM64",
+      "AArch64"
+    ]
+  },
+  "ARMv6": {
+    "full": "Arm-Architektur der sechsten Generation",
+    "short": "Ältere Prozessorarchitektur, die unter anderem im ersten Raspberry Pi Zero steckt.",
+    "description": "Software muss für den Befehlssatz des Prozessors gebaut sein. Ein aktuelles arm64-Image läuft auf dem ursprünglichen Pi Zero nicht.",
+    "aliases": []
+  },
   "Authentik": {
     "full": "Authentik",
     "short": "Selbst gehostete Identitätsplattform für Anmeldung und Benutzerverwaltung.",
@@ -69,6 +84,12 @@
       "DNS over TLS",
       "DNS über TLS"
     ]
+  },
+  "DynDNS": {
+    "full": "Dynamisches DNS",
+    "short": "Dienst, der einen Domainnamen bei wechselnder IP-Adresse aktuell hält.",
+    "description": "Ein Router kann dem Anbieter nach einer Neueinwahl seine neue Adresse melden. So bleibt etwa ein Heimserver unter demselben Namen erreichbar.",
+    "aliases": []
   },
   "GeoIP": {
     "full": "Geografische Zuordnung von IP-Adressen",
@@ -138,6 +159,12 @@
     "description": "Fragt ein Gerät eine häufig genutzte Domain ab, kann der Resolver den Eintrag schon vor Ablauf seiner Gültigkeit im Hintergrund erneuern. Damit liegt die neue Antwort bei der nächsten Anfrage oft schon vor.",
     "aliases": []
   },
+  "Prometheus": {
+    "full": "Prometheus",
+    "short": "Monitoring-System, das regelmäßig Messwerte von Diensten abruft und als Zeitreihen speichert.",
+    "description": "Aus Zählern für Anfragen und Fehler lässt sich beispielsweise ermitteln, wie häufig DNS-Anfragen innerhalb der letzten fünf Minuten fehlgeschlagen sind.",
+    "aliases": []
+  },
   "Python": {
     "full": "Python",
     "short": "Programmiersprache, die sich unter anderem für Skripte und automatisierte Tests eignet.",
@@ -145,6 +172,14 @@
     "aliases": [
       "Python-Client",
       "Python-Prozess"
+    ]
+  },
+  "QR-Code": {
+    "full": "Quick Response Code",
+    "short": "Quadratischer Code, den eine Kamera auslesen kann.",
+    "description": "Ein QR-Code kann beispielsweise einen Einrichtungslink enthalten. Wer ihn scannt, muss die Adresse nicht abtippen.",
+    "aliases": [
+      "QR-Codes"
     ]
   },
   "Quad9": {
@@ -159,6 +194,24 @@
     "description": "Beim DNS-Filter belegen unter anderem die geladenen Blocklisten und der Cache Arbeitsspeicher. Eine zusätzliche Datenbank für die Kartenansicht kann den Bedarf erhöhen.",
     "aliases": [
       "Arbeitsspeicher"
+    ]
+  },
+  "Rust": {
+    "full": "Rust",
+    "short": "Programmiersprache, die viele Fehler im Umgang mit Speicher bereits beim Übersetzen erkennt.",
+    "description": "In Rust regeln Besitz und Ausleihen, wie lange Daten gültig sind und wer sie verändern darf. Bei Ostrich sind sowohl die Verarbeitung der DNS-Anfragen als auch die Weboberfläche in Rust geschrieben.",
+    "aliases": [
+      "Rust-Programm",
+      "Rust-Code",
+      "Rust-Codes"
+    ]
+  },
+  "Serve Stale": {
+    "full": "Serve Stale",
+    "short": "Verfahren, bei dem ein DNS-Resolver vorübergehend eine abgelaufene Antwort aus dem Cache ausliefert.",
+    "description": "Damit kann eine bekannte Domain während einer Störung erreichbar bleiben. Bis zur Aktualisierung kann die gespeicherte IP-Adresse allerdings veraltet sein.",
+    "aliases": [
+      "Serve-Stale"
     ]
   },
   "SQLite": {
@@ -192,6 +245,20 @@
       "SVCB-Eintrags",
       "SVCB-Einträge",
       "SVCB-Einträgen"
+    ]
+  },
+  "Unbound": {
+    "full": "Unbound",
+    "short": "DNS-Resolver, der Domainnamen selbst auflösen und Antworten zwischenspeichern kann.",
+    "description": "Unbound fragt die zuständigen DNS-Server schrittweise ab. In Ostrich kann er lokal neben dem Filter laufen und mit einem externen Resolver verglichen werden.",
+    "aliases": []
+  },
+  "Upstream": {
+    "full": "Vorgelagerter DNS-Resolver",
+    "short": "Dienst, an den ein DNS-Filter eine erlaubte Anfrage zur Auflösung weitergibt.",
+    "description": "Hat Ostrich keine passende Antwort im Cache, fragt es zum Beispiel Quad9 oder eine lokale Instanz von Unbound. Je nach Profil kann ein anderes Ziel eingestellt sein.",
+    "aliases": [
+      "Upstreams"
     ]
   },
   "WLAN": {
