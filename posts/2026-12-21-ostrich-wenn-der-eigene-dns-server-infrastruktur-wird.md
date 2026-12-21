@@ -80,7 +80,7 @@ Inzwischen läuft auf derselben Maschine ein zweiter Container mit **Unbound**. 
 
 Würde ich Unbound jetzt starten und sofort mit einem Dienst vergleichen, der meine häufigsten Domains längst kennt, hätte ich den nächsten schiefen Vergleich gebaut.
 
-Deshalb legt Ostrich Unbound regelmäßig die häufigsten Domains aus meiner Statistik vor und vergleicht die Antwortzeiten mit dem aktiven Upstream. Frühestens nach einer halben Stunde und 50 Stichproben gibt es eine Empfehlung für den Server. Dafür muss Unbound mindestens 98 % der Anfragen beantwortet haben. Auch der Median der Antwortzeiten muss passen.
+Deshalb legt Ostrich Unbound regelmäßig die häufigsten Domains aus meiner Statistik vor und vergleicht die Antwortzeiten mit dem aktiven Upstream. Frühestens nach einer halben Stunde und 50 Stichproben gibt es eine Empfehlung für den Server. Dafür muss Unbound mindestens 98 % der Anfragen beantwortet haben. Nehmen wir an, Quad9 braucht im Median 20 ms. Dann darf Unbound bei mir im Median höchstens 35 ms brauchen. Ich gebe dem lokalen Resolver also etwas Spielraum.
 
 Umschalten muss ich selbst. Die 997 ms vom 19. Dezember habe ich mit Quad9 gemessen. Wie viel ein Wechsel bei mir bringt, lässt sich daraus noch nicht ablesen.
 
@@ -102,11 +102,11 @@ Damit das etwas bringt, muss mein Handy die zweite Instanz auch erreichen könne
 
 Kommt darauf an, wo ich nachfrage. Auf dem Admin-Port sagt mir `/healthz`, ob der Prozess antwortet. Auf dem DoH-Port bekomme ich HTTP 503 zurück, wenn Ostrich nach Fehlern gerade alle Upstreams vorübergehend aus der Auswahl genommen hat.
 
-In beiden Fällen kann der Healthcheck grün sein, ohne dass gerade jemand eine einzige Domain aufgelöst hat.
+Der Healthcheck kann also grün sein, obwohl er selbst keine einzige DNS-Anfrage gestellt hat.
 
-Seit Version 0.11.0 gibt es dafür `/dns-query/_check`. Dafür fragt Ostrich die Adresse von `example.com` über die Upstreams des Standardprofils ab. Der normale DNS-Cache bleibt außen vor. Das Ergebnis des Tests merkt sich Ostrich zehn Sekunden lang.
+Seit Version 0.11.0 kann ich mit `/dns-query/_check` die Namensauflösung direkt testen. Ostrich fragt dafür über die Upstreams des Standardprofils nach der Adresse von `example.com` und überspringt den eigenen DNS-Cache. Das Ergebnis des Tests merkt sich Ostrich zehn Sekunden lang.
 
-In **Uptime Kuma** kann ich die Adresse von außen aufrufen lassen und auf `dns ok` prüfen. Damit teste ich den Weg über Caddy bis zum Resolver. Ob die Regeln auf meinem Handy greifen, ist eine andere Frage. Dafür eignet sich der Versuch mit meinem Blog vom Anfang. Erst muss sich die Adresse auflösen lassen, dann muss dieselbe Anfrage nach der Sperre scheitern.
+In **Uptime Kuma** kann ich die Adresse von außen aufrufen lassen und auf `dns ok` prüfen. Damit teste ich den Weg über Caddy bis zum Resolver. Ob die Regeln für mein Handy greifen, prüfe ich separat. Dafür eignet sich der Versuch mit meinem Blog vom Anfang. Vor der Sperre will ich die IP-Adresse zurückbekommen, danach erwarte ich bei derselben Anfrage `NXDOMAIN`.
 
 ## Wer meldet sich, wenn der DNS-Server weg ist?
 
@@ -148,11 +148,11 @@ Der Dienst für die Updates läuft in einem eigenen Container mit Zugriff auf de
 
 ## Was prüfe ich nach dem Update?
 
-Die erste Version lief bei mir am 19. Dezember 2026. Für einen Erfahrungsbericht über ein paar Monate Dauerbetrieb ist es also noch etwas früh. Was ich jetzt schon prüfe, ist die Build-Kennung neben der Versionsnummer.
+Die erste Version lief bei mir am 19. Dezember 2026. Für einen Erfahrungsbericht über ein paar Monate Dauerbetrieb ist es also noch etwas früh. Meine Checkliste nach einem Update ist bisher ziemlich kurz.
 
-Anschließend prüfe ich, ob meine Geräte und Regeln noch da sind und ob Ostrich eine Domain auflösen kann. Zum Schluss schalte ich am Handy das WLAN aus und rufe über Mobilfunk meinen Blog auf.
+Passt die Build-Kennung neben der Versionsnummer? Sind meine Geräte und Regeln noch da? Und komme ich mit dem Handy auf meinen Blog, wenn ich das WLAN ausschalte?
 
-Dafür muss ich natürlich vorher meinen eigenen Blog wieder von der Blockliste nehmen.
+Dazu muss ich nur vorher daran denken, meinen eigenen Blog wieder von der Blockliste zu nehmen.
 
 ## Quellen
 

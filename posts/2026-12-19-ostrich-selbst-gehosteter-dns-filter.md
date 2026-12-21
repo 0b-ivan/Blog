@@ -54,9 +54,9 @@ Den größten Teil des Rust-Codes hat Claude geschrieben. Ich habe festgelegt, w
 
 ## Wie blocke ich Werbung mit DNS?
 
-Nehmen wir an, ich öffne eine Nachrichtenseite. Mein Handy braucht dafür die IP-Adresse des Servers. Die fragt es über DNS ab. Die Seite lädt noch Bilder nach, bindet Werbung ein und möchte ganz gerne wissen, was ich so anklicke. Dafür kommen schnell ein paar weitere Domains zusammen.
+Nehmen wir an, ich öffne eine Nachrichtenseite. Mein Handy fragt über DNS nach der IP-Adresse des Servers. Die Seite lädt noch Bilder nach, bindet Werbung ein und möchte ganz gerne wissen, was ich so anklicke. Dafür kommen schnell ein paar weitere Domains zusammen.
 
-Diese DNS-Anfragen schickt mein Handy an Ostrich. Die Adresse der Nachrichtenseite liefert er mir. Fragt mein Handy nach einer Domain von der Blockliste, antwortet Ostrich in der Standardeinstellung so, als gäbe es die Domain gar nicht. Das heißt im DNS **NXDOMAIN**.
+Alle diese Anfragen landen bei Ostrich. Die Adresse der Nachrichtenseite liefert er meinem Handy. Fragt mein Handy nach einer Domain von der Blockliste, antwortet Ostrich in der Standardeinstellung so, als gäbe es die Domain gar nicht. Das heißt im DNS **NXDOMAIN**.
 
 Und wie sieht es mit YouTube-Werbung aus? Wenn das Video und die Werbung über dieselbe Domain kommen, kann ich per DNS nur beides zusammen blocken. Dann ist die Werbung zwar weg, das Video allerdings auch.
 
@@ -70,7 +70,7 @@ Dafür lege ich unter „Geräte“ mein Handy an, gebe ihm den Namen `handy` un
 
 *Die [Aufnahmen der Oberfläche](/sources.html#ostrich-ui-tests) stammen aus dem Testlauf von Ostrich 0.13.0. Die Weltkarte weiter unten zeigt eine ältere Demo.*
 
-![Das Gerät „demo“ ist dem Standardprofil zugeordnet. Darunter kann ich ein weiteres Gerät anlegen.](/assets/posts/ostrich/v0.13.0/geraete.png)
+![Das Testgerät ist dem Standardprofil zugeordnet. Darunter kann ich ein weiteres Gerät anlegen.](/assets/posts/ostrich/v0.13.0/geraete.png)
 
 Für die Einrichtung bekomme ich einen Link, der sieben Tage gültig ist. Auf dem iPhone kann ich auch den QR-Code scannen und das signierte Konfigurationsprofil installieren. Unter Android trage ich den Hostnamen bei „Privates DNS“ ein.
 
@@ -88,7 +88,7 @@ Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irge
 
 Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche erneut, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
 
-![Im Test ist das Log nach geblockten Anfragen des Geräts „demo“ gefiltert. Eine eigene Regel hat www.google.com gesperrt.](/assets/posts/ostrich/v0.13.0/log.png)
+![Das Log zeigt nur die geblockten Anfragen des Testgeräts. Eine eigene Regel hat www.google.com gesperrt.](/assets/posts/ostrich/v0.13.0/log.png)
 
 Beim Filtern habe ich meinen eigenen Regeln Vorrang vor den Listen gegeben. Eine ausdrückliche Freigabe gewinnt dabei gegen eine Sperre. So kann ich zum Beispiel `example.com` samt allen Subdomains sperren und `login.example.com` trotzdem erlauben.
 
@@ -134,7 +134,7 @@ Gemessen habe ich am 19. Dezember 2026. Für DoH habe ich mit `curl` pro Durchla
 
 ### 200-mal dieselbe Domain
 
-Bei Ostrich lag die Antwort für `example.com` schon im Cache. Sortiere ich die 200 Antwortzeiten, ist der **Median** der Mittelwert aus Platz 100 und 101. Die Spalte **p95** zeigt, wie lange 95 % der Anfragen höchstens gebraucht haben.
+Bei Ostrich lag die Antwort für `example.com` schon im Cache. Sortiere ich die 200 Antwortzeiten, ist der **Median** der Mittelwert der Zeiten auf Platz 100 und 101. Die Spalte **p95** zeigt, wie lange 95 % der Anfragen höchstens gebraucht haben.
 
 | DNS over HTTPS | Median | p95 |
 | --- | ---: | ---: |
@@ -171,7 +171,7 @@ Im nächsten Durchlauf habe ich bei jedem der vier DNS-Server dieselben 200 zuf�
 | Cloudflare | 13 ms | 16 ms |
 | NextDNS | 19 ms | 20 ms |
 
-**997 ms beim p95.** Da kratze ich bei den langsamen Anfragen schon an der Sekunde.
+Mit **997 ms beim p95** kratze ich bei den langsamen Anfragen schon an der Sekunde.
 
 ### Wie viele Anfragen schafft Ostrich?
 
@@ -189,7 +189,7 @@ Bei 256 gleichzeitigen DoT-Verbindungen ist unabhängig davon Schluss. Solange a
 
 Seit Version 0.9.0 greift zusätzlich das Rate Limiting. Im Schnitt sind standardmäßig 100 Anfragen pro Sekunde je Client-Adresse und je Gerät erlaubt. Das gab es bei meiner Messung am 19. Dezember 2026 noch nicht.
 
-Für meine paar Geräte ist es mir ehrlich gesagt ziemlich egal, ob Ostrich 4.000 oder 40.000 Anfragen pro Sekunde schafft. Wenn ich einen Link antippe, will ich wissen, wie lange die erste Anfrage dauert. Gerade da hilft mir der schnellste Cache wenig, wenn die Adresse noch gar nicht drinsteht. Deshalb lasse ich inzwischen Unbound auf dem Server mitlaufen und vergleiche die Antwortzeiten mit Quad9.
+Für meine paar Geräte ist es mir ehrlich gesagt ziemlich egal, ob Ostrich 4.000 oder 40.000 Anfragen pro Sekunde schafft. Wenn ich auf dem Handy einen Link öffne, zählt für mich die Wartezeit bei dieser einen Anfrage. Steht die Adresse noch gar nicht im Cache, helfen mir die 1,4 ms aus dem ersten Test herzlich wenig. Deshalb lasse ich inzwischen Unbound auf dem Server mitlaufen und vergleiche die Antwortzeiten mit Quad9.
 
 ## Was hat der Raspberry Pi damit zu tun?
 
