@@ -12,9 +12,9 @@ author: obivan
 reviewed_by: pending
 category: Self-Hosting
 excerpt: >-
-  Ich wollte auf dem Handy auch unterwegs Werbung blocken. Jetzt läuft bei
-  Hetzner mein eigener DNS-Filter. Warum mich beim Messen die 997 ms mehr
-  interessiert haben als die 1,4 ms aus dem Cache.
+  Auf dem Handy wollte ich auch unterwegs Werbung blocken. Jetzt läuft mein
+  eigener DNS-Filter bei Hetzner. Bei Cache-Treffern habe ich dort im Median 1,4 ms gemessen.
+  Viel interessanter fand ich die Anfragen, die fast eine Sekunde brauchten.
 tags:
   - Self-Hosting
   - DNS
@@ -50,7 +50,15 @@ Ich hatte einfach Lust, mal einen DNS-Server zu bauen. Und Rust wollte ich sowie
 
 Das Ergebnis heißt **Ostrich**, auf Deutsch Strauß. Kopf in den Sand, Werbung weg.
 
-Den größten Teil des Rust-Codes hat Claude geschrieben. Ich habe festgelegt, was Ostrich können soll, die Funktionen getestet und Fehler gesucht. Und wenn sich Ostrich anders verhält, als ich es mir vorgestellt habe, gehe ich den Rust-Code durch. Da lerne ich am meisten.
+Den größten Teil des Rust-Codes hat Claude geschrieben. Ich habe festgelegt, was Ostrich können soll, die Funktionen getestet und Fehler gesucht. Am meisten lerne ich, wenn ich im Code nachvollziehe, warum Ostrich gerade etwas ganz anderes macht, als ich mir vorgestellt habe.
+
+## Wie blocke ich Werbung mit DNS?
+
+Nehmen wir an, ich öffne eine Nachrichtenseite. Mein Handy fragt über DNS nach der IP-Adresse des Servers. Die Seite lädt noch Bilder nach, bindet Werbung ein und möchte ganz gerne wissen, was ich so anklicke. Dafür kommen schnell ein paar weitere Domains zusammen.
+
+Alle diese Anfragen landen bei Ostrich. Die Adresse der Nachrichtenseite liefert er meinem Handy. Fragt mein Handy nach einer Domain von der Blockliste, antwortet Ostrich in der Standardeinstellung so, als gäbe es die Domain gar nicht. Das heißt im DNS **NXDOMAIN**.
+
+Und wie sieht es mit YouTube-Werbung aus? Wenn das Video und die Werbung über dieselbe Domain kommen, kann ich per DNS nur beides zusammen blocken. Dann ist die Werbung zwar weg, das Video allerdings auch.
 
 ## Woher weiß Ostrich, dass die Anfrage von meinem Handy kommt?
 
@@ -60,15 +68,17 @@ Im Log wollte ich in beiden Fällen einfach `handy` lesen.
 
 Dafür lege ich unter „Geräte“ mein Handy an, gebe ihm den Namen `handy` und wähle ein Profil aus. Ostrich erzeugt dafür einen eigenen Schlüssel. Der bleibt derselbe, egal in welchem Netz ich gerade bin.
 
-*Die [Screenshots](/sources.html#ostrich-bilder) zeigen Demodaten aus Ostrich 0.10.0. Die Messwerte weiter unten stammen vom 19. Dezember 2026.*
+*Die [Aufnahmen der Oberfläche](/sources.html#ostrich-ui-tests) stammen aus dem Testlauf von Ostrich 0.13.0. Die Weltkarte weiter unten zeigt eine ältere Demo.*
 
-![Geräte mit ihrem Profil, der letzten Aktivität und der Zahl der Anfragen. Unter der Tabelle lässt sich ein Gerät anlegen.](/assets/posts/ostrich/v0.10.0/geraete.png)
+![Das Testgerät ist dem Standardprofil zugeordnet. Darunter kann ich ein weiteres Gerät anlegen.](/assets/posts/ostrich/v0.13.0/geraete.png)
 
 Für die Einrichtung bekomme ich einen Link, der sieben Tage gültig ist. Auf dem iPhone kann ich auch den QR-Code scannen und das signierte Konfigurationsprofil installieren. Unter Android trage ich den Hostnamen bei „Privates DNS“ ein.
 
-Wo steckt jetzt der Schlüssel? Bei **DNS over HTTPS (DoH)** in der Adresse, etwa `https://dns.example.com/dns-query/schluessel`. Bei **DNS over TLS (DoT)** steckt er im Hostnamen, etwa `schluessel.dns.example.com`. Beide Varianten verschlüsseln die DNS-Anfragen auf dem Weg zu Ostrich.
+Bei **DNS over HTTPS (DoH)** steckt der Schlüssel in der Adresse, etwa `https://dns.example.com/dns-query/schluessel`. Bei **DNS over TLS (DoT)** steckt er im Hostnamen, etwa `schluessel.dns.example.com`. Beide Varianten verschlüsseln die DNS-Anfragen auf dem Weg zu Ostrich.
 
-Anfangs hatten alle Geräte denselben Schlüssel. Da konnte ich einfach `handy` oder `macbook` an die Adresse hängen. So einen Namen kann sich jeder aussuchen, der den Schlüssel kennt. Beim alten Zugang ist `~handy` deshalb nur ein Etikett im Log. Das Gerät landet immer im Standardprofil.
+Seit Version 0.12.0 versteht Ostrich auch **DNS over QUIC (DoQ)**. Dafür brauche ich auf dem Handy eine App, die DoQ unterstützt. Die Regeln für mein Gerät bleiben bei allen drei Varianten dieselben.
+
+Beim alten Zugang hatten alle Geräte denselben Schlüssel. Da konnte jeder, der ihn kannte, einfach `handy` oder `macbook` an die Adresse hängen. So ein Name ist im Log nur ein Etikett. Über diesen Zugang gilt immer das Standardprofil.
 
 Wenn ich heute den Schlüssel für mein Handy austausche, muss ich anschließend genau ein Gerät neu einrichten. Mein MacBook kann mir dabei ziemlich egal sein.
 
@@ -78,13 +88,13 @@ Ich binde eine neue Blockliste ein und plötzlich funktioniert der Login in irge
 
 Genau für solche Fälle habe ich mir eine Live-Ansicht ins Log eingebaut. Ich filtere nach `handy` und versuche erneut, mich anzumelden. Die Anfragen laufen direkt vor mir durch. Sehe ich eine Domain, die etwas mit dem Login zu tun haben könnte, gebe ich sie mit einem Klick frei und probiere es noch mal.
 
-![Das Log zeigt zwei geblockte Anfragen an dieselbe Domain. Daneben steht, welche Werbeliste die Sperre ausgelöst hat.](/assets/posts/ostrich/v0.10.0/log.png)
+![Das Log zeigt nur die geblockten Anfragen des Testgeräts. Eine eigene Regel hat www.google.com gesperrt.](/assets/posts/ostrich/v0.13.0/log.png)
 
 Beim Filtern habe ich meinen eigenen Regeln Vorrang vor den Listen gegeben. Eine ausdrückliche Freigabe gewinnt dabei gegen eine Sperre. So kann ich zum Beispiel `example.com` samt allen Subdomains sperren und `login.example.com` trotzdem erlauben.
 
-Ostrich aktualisiert die Blocklisten, zum Beispiel StevenBlack oder OISD small, standardmäßig einmal am Tag. Beim Profil „Kinder“ kann ich außerdem TikTok sperren und für das Profil „Standard“ weiter erlauben.
+Ostrich aktualisiert die Blocklisten, zum Beispiel StevenBlack oder OISD small, standardmäßig einmal am Tag. TikTok kann ich im Profil „Kinder“ sperren und im Profil „Standard“ weiter erlauben.
 
-Eine ganze Domain zu sperren ist einfach. Und wie sieht es mit YouTube-Werbung aus? Wenn das Video und die Werbung über dieselbe Domain kommen, kann ich per DNS nur beides zusammen blocken. Dann ist die Werbung zwar weg, das Video allerdings auch.
+Je nach Profil kann ich auch Domains von DynDNS-Anbietern sperren. Außerdem kann Ostrich verdächtige Domainnamen erkennen, in denen jemand lateinische und kyrillische Buchstaben mischt. Ein kleines „a“ sieht in beiden Schriften gleich aus. Für DNS sind das zwei unterschiedliche Zeichen.
 
 ## Was landet im Log und wer darf es lesen?
 
@@ -92,23 +102,25 @@ Für die Fehlersuche will ich möglichst genau sehen, welche Domain ich gerade g
 
 Ostrich kann alle Anfragen protokollieren, nur die geblockten oder gar keine. Wie lange die Einträge bleiben, stelle ich separat ein. In der Voreinstellung landen alle Anfragen für sieben Tage im Log.
 
-![In den Einstellungen sind alle Anfragen und sieben Tage Aufbewahrung ausgewählt. Darunter lässt sich die Weltkarte abschalten.](/assets/posts/ostrich/v0.10.0/einstellungen.png)
+![In den Einstellungen sind alle Anfragen und sieben Tage Aufbewahrung ausgewählt. Darunter lässt sich die Weltkarte abschalten.](/assets/posts/ostrich/v0.13.0/einstellungen.png)
 
 Auch bei ausgeschaltetem Log **zählt die Statistik weiter**. In der gemeinsamen Rangliste können zum Beispiel die am häufigsten angefragten Domains auftauchen. Wer gerade welche Domain aufgerufen hat, steht in dieser Liste nicht.
 
-Für Familie und Freunde gibt es eigene Konten. In der Oberfläche sehe ich die einzelnen Anfragen eines normalen Nutzers erst, wenn er sein Log freigibt. Bei Kinderprofilen sehe ich als Admin die protokollierten Anfragen immer. Für die Anmeldung nutze ich Authentik mit Single Sign-On.
+Für Familie und Freunde gibt es eigene Konten. In der Oberfläche sehe ich die einzelnen Anfragen eines normalen Nutzers erst, wenn er sein Log freigibt. Bei Kinderprofilen sehe ich als Admin die protokollierten Anfragen immer.
 
-## Was verrät mein DNS-Server noch an Quad9?
+Da wäre es natürlich ganz praktisch zu wissen, mit welchem Konto ich gerade angemeldet bin. Für die Anmeldung nutze ich Authentik. Zwei meiner Konten hatten denselben Anzeigenamen. Ich habe prompt die Rollen verwechselt.
 
-Fragt mein Handy nach der IP-Adresse von `blog.obivan.org`, prüft Ostrich erst meine Regeln und Blocklisten. Darf die Anfrage durch, schaut Ostrich im Cache nach. Fehlt die Antwort, fragt Ostrich in meinem ursprünglichen Setup bei Quad9 nach. Damit sieht Quad9 diese Anfrage auch.
+Seit Version 0.7.1 stehen deshalb Anmeldename und Rolle zusammen im Menü. Melde ich mich über Single Sign-On erneut an und habe inzwischen eine andere Rolle, beendet Ostrich die alten Sitzungen mit der bisherigen Rolle.
+
+## Was bekommt Quad9 noch mit?
+
+Wenn ich diesen Blog aufrufe, prüft Ostrich zuerst meine Regeln für `blog.obivan.org`. Ist die Domain erlaubt, schaut Ostrich im Cache nach. Fehlt die Antwort, braucht er einen DNS-Resolver. Dafür habe ich anfangs Quad9 genommen. Die Anfrage nach meinem Blog kommt in dem Fall also auch bei Quad9 an.
 
 Und wenn die Antwort schon im Cache liegt? Bei häufig genutzten Domains erneuert Ostrich den Eintrag kurz vor Ablauf im Hintergrund. Durch diesen **Prefetch** kann Quad9 also auch dann eine Anfrage bekommen, wenn mein Handy seine Antwort schon hat.
 
 Eine Domain kann sich allerdings hinter einer anderen verstecken. Nehmen wir an, `statistik.example.com` ist ein Alias für `tracker.example.org`. So einen Verweis nennt man im DNS **CNAME**. Auf meiner Blockliste steht nur die zweite Domain.
 
-Deshalb prüft Ostrich auch die Zielnamen in der Antwort. Das funktioniert ebenso bei HTTPS- und SVCB-Einträgen, die unter anderem auf einen anderen Hostnamen verweisen können. In dem Beispiel sieht Quad9 die erste Anfrage, bevor Ostrich den Tracker erkennt und die Antwort sperrt.
-
-Je nach Profil kann ich auch Domains von DynDNS-Anbietern sperren. Seit Version 0.9.0 prüft Ostrich außerdem, ob ein Domainname zum Beispiel lateinische und kyrillische Buchstaben so mischt, dass er einer anderen Adresse zum Verwechseln ähnlich sieht.
+Deshalb prüft Ostrich auch die Zielnamen in der Antwort. Das funktioniert ebenso bei HTTPS- und SVCB-Einträgen, die unter anderem auf einen anderen Hostnamen verweisen können. In diesem Beispiel hat Quad9 die Anfrage nach `statistik.example.com` schon bekommen, bevor Ostrich den Tracker erkennt.
 
 ## Wie schnell ist das Ganze?
 
@@ -122,7 +134,7 @@ Gemessen habe ich am 19. Dezember 2026. Für DoH habe ich mit `curl` pro Durchla
 
 ### 200-mal dieselbe Domain
 
-Jeder der vier DNS-Server hat die 200 Anfragen für `example.com` bekommen. Bei Ostrich lag die Antwort schon im Cache. Der Median ist der mittlere Wert, wenn ich alle Zeiten der Größe nach sortiere. In der Spalte **p95** steht die Zeit, die 95 % der Anfragen höchstens gebraucht haben.
+Bei Ostrich lag die Antwort für `example.com` schon im Cache. Sortiere ich die 200 Antwortzeiten, ist der **Median** der Mittelwert der Zeiten auf Platz 100 und 101. Die Spalte **p95** zeigt, wie lange 95 % der Anfragen höchstens gebraucht haben.
 
 | DNS over HTTPS | Median | p95 |
 | --- | ---: | ---: |
@@ -137,7 +149,7 @@ Bei 200 Cache-Treffern über DoT kam Ostrich auf **0,3 ms im Median und 0,4 ms b
 
 ### Was passiert, wenn Ostrich die Antwort noch nicht kennt?
 
-Dafür habe ich 120 verschiedene, häufig aufgerufene Domains abgefragt. Bei Ostrich waren die Einträge noch nicht im Cache, bei den öffentlichen Resolvern waren sie bereits zwischengespeichert.
+Dafür habe ich 120 verschiedene, häufig aufgerufene Domains abgefragt. Bei Ostrich waren die Einträge noch nicht im Cache. Bei den öffentlichen DNS-Resolvern gehe ich davon aus, dass viele dieser Domains schon im Cache lagen.
 
 | DNS over HTTPS | Median | p95 |
 | --- | ---: | ---: |
@@ -159,8 +171,7 @@ Im nächsten Durchlauf habe ich bei jedem der vier DNS-Server dieselben 200 zuf�
 | Cloudflare | 13 ms | 16 ms |
 | NextDNS | 19 ms | 20 ms |
 
-
-Die **997 ms beim p95** finde ich für mein Setup deutlich interessanter als die 1,4 ms aus dem ersten Test. Bei den langsamen Anfragen kratzt Ostrich hier schon an der Sekunde. Inzwischen lasse ich mit Unbound einen zweiten DNS-Resolver auf dem Server mitlaufen und vergleiche die Antwortzeiten.
+Mit **997 ms beim p95** kratze ich bei den langsamen Anfragen schon an der Sekunde.
 
 ### Wie viele Anfragen schafft Ostrich?
 
@@ -174,13 +185,15 @@ Für den Lasttest habe ich mit einem Python-Prozess auf derselben Maschine mehre
 
 Mit 16 Verbindungen habe ich also mehr Anfragen pro Sekunde durchbekommen als mit 256. Ab 64 Verbindungen kam mein Python-Client nicht mehr hinterher. Wie viele Anfragen Ostrich maximal schafft, weiß ich nach dem Test also immer noch nicht.
 
-Eine Grenze habe ich selbst eingebaut. Ostrich nimmt maximal 256 gleichzeitige DoT-Verbindungen an. Solange alle belegt sind, weist Ostrich weitere Verbindungen ab.
+Bei 256 gleichzeitigen DoT-Verbindungen ist unabhängig davon Schluss. Solange alle belegt sind, weist Ostrich weitere Verbindungen ab.
 
-Mit Version 0.9.0 ist Rate Limiting dazugekommen. Standardmäßig sind im Schnitt 100 Anfragen pro Sekunde je Client-Adresse und je Gerät erlaubt. Wer heute mit einem Gerät den Test wiederholt, läuft mit den Voreinstellungen also ziemlich schnell in diese Grenze.
+Seit Version 0.9.0 greift zusätzlich das Rate Limiting. Im Schnitt sind standardmäßig 100 Anfragen pro Sekunde je Client-Adresse und je Gerät erlaubt. Das gab es bei meiner Messung am 19. Dezember 2026 noch nicht.
+
+Für meine paar Geräte ist es mir ehrlich gesagt ziemlich egal, ob Ostrich 4.000 oder 40.000 Anfragen pro Sekunde schafft. Wenn ich auf dem Handy einen Link öffne, zählt für mich die Wartezeit bei dieser einen Anfrage. Steht die Adresse noch gar nicht im Cache, helfen mir die 1,4 ms aus dem ersten Test herzlich wenig. Deshalb lasse ich inzwischen Unbound auf dem Server mitlaufen und vergleiche die Antwortzeiten mit Quad9.
 
 ## Was hat der Raspberry Pi damit zu tun?
 
-Die 16 GB RAM bei Hetzner brauche ich für meinen DNS-Filter sicher nicht. Aber wie viel braucht er denn jetzt wirklich?
+Auf der Hetzner-Maschine stehen mir 16 GB RAM zur Verfügung. Man muss ja Reserven haben.
 
 Mit Weltkarte und Standortdatenbank lag der Speicherverbrauch **zwischen 212 und 262 MiB**. Unter Last blieb er im selben Bereich wie im Leerlauf. Die CPU-Auslastung lag im Leerlauf bei 0 % und unter Last in der Spitze bei rund 70 % eines einzelnen Kerns.
 
@@ -188,9 +201,9 @@ Beim Entwickeln hatte ich einen Raspberry Pi Zero der ersten Generation mit 512 
 
 DNS-Server und Weboberfläche stecken in einer einzigen ausführbaren Datei. Für die Datenhaltung nutze ich inzwischen SQLite. Einen separaten Datenbankserver brauche ich dafür nicht.
 
-Den damaligen Build für den Pi Zero habe ich im Emulator ausprobiert. Eine Anfrage für die gesperrte Domain `ads.example.com` kam mit `NXDOMAIN` zurück. Für den Client sah es also so aus, als gäbe es die Domain gar nicht. Wie sich ein echter Pi Zero mit allen Listen unter Last geschlagen hätte, weiß ich damit noch nicht.
+Den damaligen Build für den Pi Zero habe ich im Emulator ausprobiert. Eine Anfrage für die gesperrte Domain `ads.example.com` kam mit `NXDOMAIN` zurück. Wie sich ein echter Pi Zero mit allen Listen unter Last geschlagen hätte, weiß ich damit noch nicht.
 
-Heute gibt es die Images für amd64 und arm64. Ein neuerer Raspberry Pi mit einem 64-Bit-System kommt dafür infrage. Den ersten Pi Zero mit seinem ARMv6-Prozessor habe ich als Zielplattform gestrichen. Bei mir läuft Ostrich auf der Hetzner-Maschine. Die hat genug Luft für meine nächste Idee.
+Heute gibt es die Images für amd64 und arm64. Ein neuerer Raspberry Pi mit einem 64-Bit-System kommt dafür infrage. Den ersten Pi Zero mit seinem ARMv6-Prozessor habe ich als Zielplattform gestrichen.
 
 ## Und dann habe ich noch eine Weltkarte eingebaut
 
@@ -198,19 +211,19 @@ Ich wollte wissen, wo die Server stehen, deren IP-Adressen ich über DNS zurück
 
 ![Die Weltkarte verbindet Geräte und die geschätzten Standorte der Server aus den DNS-Antworten.](/assets/posts/ostrich/v0.10.0/karte.png)
 
+*Die [Demo aus Version 0.10.0](/sources.html#ostrich-bilder) zeigt, wie die Karte mit Standortdaten aussieht.*
+
 So viel zum Thema „Wie wenig RAM brauche ich eigentlich?“
 
 Die Karte steckt in jedem Image. Wenn ich sie abschalte, liegt die Standortdatenbank auch nicht mehr im Arbeitsspeicher. Wie viel das im laufenden Betrieb ausmacht, habe ich noch nicht gemessen.
 
-Wie ich mit langsamen Antworten und einem fehlgeschlagenen Update umgehe, erzähle ich in [[2026-12-21-ostrich-wenn-der-eigene-dns-server-infrastruktur-wird|Teil zwei über den Betrieb von Ostrich]].
+Warum ich neben Quad9 noch Unbound betreibe und was beim Update meines eigenen DNS-Servers schiefgehen kann, erzähle ich in [[2026-12-21-ostrich-wenn-der-eigene-dns-server-infrastruktur-wird|Teil zwei über den Betrieb von Ostrich]].
 
 Eigentlich wollte ich nur auf meinem Handy Werbung blocken. Jetzt habe ich einen DNS-Server mit Weltkarte, Profilen und Single Sign-On.
 
-Ostrich steht unter der AGPL-3.0. Eine kommerzielle Lizenz gibt es auf Anfrage.
-
 ## Quellen
 
-- [Ostrich 0.10.0 auf GitHub, Quellcode und Lizenz](/sources.html#ostrich-code)
+- [Ostrich 0.13.0 auf GitHub, AGPL-3.0 und kommerzielle Lizenz auf Anfrage](/sources.html#ostrich-code)
 - [Geräte, Profile und Protokollierung](/sources.html#ostrich-konfiguration)
 - [Messprotokoll vom 19. Dezember 2026](/sources.html#ostrich-messwerte)
-- [Änderungen an Ostrich bis Version 0.10.0](/sources.html#ostrich-changelog)
+- [Änderungen an Ostrich bis Version 0.13.0](/sources.html#ostrich-changelog)

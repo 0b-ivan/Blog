@@ -535,51 +535,63 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
   "ostrich-code": {
-    "title": "Ostrich 0.10.0 – Quellcode und Lizenz",
+    "title": "Ostrich 0.13.0 – Quellcode und Lizenz",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/tree/v0.10.0",
+    "url": "https://github.com/0b-ivan/ostrich/tree/v0.13.0",
     "accessed_at": "2026-12-21"
   },
   "ostrich-konfiguration": {
-    "title": "Ostrich 0.10.0 – Geräte, Profile und Konfiguration",
+    "title": "Ostrich 0.13.0 – Geräte, Profile und Konfiguration",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/blob/v0.10.0/docs/konfiguration.md",
+    "url": "https://github.com/0b-ivan/ostrich/blob/v0.13.0/docs/konfiguration.md",
     "accessed_at": "2026-12-21"
   },
   "ostrich-messwerte": {
     "title": "Ostrich – DNS-Messungen vom 19. Dezember 2026",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/blob/v0.10.0/docs/messwerte.md",
+    "url": "https://github.com/0b-ivan/ostrich/blob/v0.13.0/docs/messwerte.md",
     "accessed_at": "2026-12-21"
   },
   "ostrich-changelog": {
-    "title": "Ostrich 0.10.0 – Änderungsprotokoll",
+    "title": "Ostrich 0.13.0 – Änderungsprotokoll",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/blob/v0.10.0/CHANGELOG.md",
+    "url": "https://github.com/0b-ivan/ostrich/blob/v0.13.0/CHANGELOG.md",
     "accessed_at": "2026-12-21"
   },
   "ostrich-architektur": {
-    "title": "Ostrich 0.10.0 – Architektur, Cache und Speicherung",
+    "title": "Ostrich 0.13.0 – Architektur, Cache und Speicherung",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/blob/v0.10.0/docs/architektur.md",
+    "url": "https://github.com/0b-ivan/ostrich/blob/v0.13.0/docs/architektur.md",
     "accessed_at": "2026-12-21"
   },
   "ostrich-betrieb": {
-    "title": "Ostrich 0.10.0 – Betrieb und Updates",
+    "title": "Ostrich 0.13.0 – Betrieb und Updates",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/blob/v0.10.0/docs/betrieb.md",
+    "url": "https://github.com/0b-ivan/ostrich/blob/v0.13.0/docs/betrieb.md",
     "accessed_at": "2026-12-21"
   },
   "ostrich-api": {
-    "title": "Ostrich 0.10.0 – API, Healthchecks und Monitoring",
+    "title": "Ostrich 0.13.0 – API, Healthchecks und Monitoring",
     "publisher": "0b-ivan",
-    "url": "https://github.com/0b-ivan/ostrich/blob/v0.10.0/docs/api.md",
+    "url": "https://github.com/0b-ivan/ostrich/blob/v0.13.0/docs/api.md",
     "accessed_at": "2026-12-21"
   },
   "ostrich-bilder": {
     "title": "Ostrich 0.10.0 – Screenshots mit Demodaten",
     "publisher": "0b-ivan",
     "url": "https://github.com/0b-ivan/ostrich/tree/v0.10.0/docs/img",
+    "accessed_at": "2026-12-21"
+  },
+  "ostrich-build": {
+    "title": "Ostrich 0.13.0 – Build 724880f",
+    "publisher": "0b-ivan",
+    "url": "https://github.com/0b-ivan/ostrich/commit/724880f5de70e11d97e19958bd6d67fdcf24f6b2",
+    "accessed_at": "2026-12-21"
+  },
+  "ostrich-ui-tests": {
+    "title": "Ostrich 0.13.0 – Testlauf und Aufnahmen der Oberfläche",
+    "publisher": "0b-ivan",
+    "url": "https://github.com/0b-ivan/ostrich/actions/runs/50788482323",
     "accessed_at": "2026-12-21"
   }
 }
