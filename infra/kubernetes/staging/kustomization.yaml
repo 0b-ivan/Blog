@@ -13,19 +13,19 @@ images:
   - name: cloudflare/cloudflared
     newTag: 2026.9.1
   - name: ghcr.io/0b-ivan/kernel-notes-blog
-    newTag: 70e7aca5752ab9077fcaac019f54d090f84850b8
+    newTag: c5674cd23e194eac1912cca885614c41bb629ae1
   - name: ghcr.io/0b-ivan/kernel-notes-search
-    newTag: 70e7aca5752ab9077fcaac019f54d090f84850b8
+    newTag: c5674cd23e194eac1912cca885614c41bb629ae1
   - name: ghcr.io/0b-ivan/kernel-notes-pdf
-    newTag: 70e7aca5752ab9077fcaac019f54d090f84850b8
+    newTag: c5674cd23e194eac1912cca885614c41bb629ae1
   - name: ghcr.io/0b-ivan/kernel-notes-status
-    newTag: 70e7aca5752ab9077fcaac019f54d090f84850b8
+    newTag: c5674cd23e194eac1912cca885614c41bb629ae1
   - name: ghcr.io/0b-ivan/kernel-notes-chaos
-    newTag: 70e7aca5752ab9077fcaac019f54d090f84850b8
+    newTag: c5674cd23e194eac1912cca885614c41bb629ae1
   # Article content is its own artifact, built from the staging branch by
   # cd-staging.yml. The software images above carry no content.
   - name: ghcr.io/0b-ivan/kernel-notes-content
-    newTag: 70e7aca5752ab9077fcaac019f54d090f84850b8
+    newTag: c5674cd23e194eac1912cca885614c41bb629ae1
 # Version and release name are runtime configuration of the environment, not
 # part of the image. cd-staging.yml rewrites BLOG_VERSION on every deployment.
 # Kein Hash-Suffix: Die Referenz steht in der Basis (optional: true) und wuerde
@@ -35,7 +35,7 @@ configMapGenerator:
     options:
       disableNameSuffixHash: true
     literals:
-      - BLOG_VERSION=2.6.2-staging.247
+      - BLOG_VERSION=2.6.2-staging.248
 patches:
   - path: content-blog-patch.yaml
   - path: content-search-patch.yaml
