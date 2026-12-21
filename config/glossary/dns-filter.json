@@ -76,6 +76,15 @@
       "DNS über HTTPS"
     ]
   },
+  "DoQ": {
+    "full": "DNS over QUIC",
+    "short": "Verschlüsselte Übertragung von DNS-Anfragen über QUIC.",
+    "description": "DoQ überträgt einzelne DNS-Anfragen in getrennten Datenströmen einer Verbindung. Ostrich unterstützt das Verfahren optional neben DoH und DoT.",
+    "aliases": [
+      "DNS over QUIC",
+      "DNS über QUIC"
+    ]
+  },
   "DoT": {
     "full": "DNS over TLS",
     "short": "Überträgt DNS-Anfragen und Antworten über eine eigene verschlüsselte TLS-Verbindung.",
@@ -121,6 +130,12 @@
     "full": "NextDNS",
     "short": "DNS-Dienst, bei dem sich Filterregeln für Werbung, Tracker und schädliche Domains festlegen lassen.",
     "description": "Über ein Profil lassen sich Blocklisten und Ausnahmen verwalten. Geräte, die dasselbe Profil verwenden, nutzen die gleichen Filterregeln, auch wenn sie in verschiedenen Netzen sind.",
+    "aliases": []
+  },
+  "ntfy": {
+    "full": "ntfy",
+    "short": "Dienst zum Senden und Empfangen von Benachrichtigungen.",
+    "description": "Eine Anwendung schickt eine Nachricht an ein Thema. Geräte, die dieses Thema abonniert haben, können die Nachricht anzeigen. ntfy lässt sich selbst betreiben.",
     "aliases": []
   },
   "NXDOMAIN": {
@@ -186,6 +201,12 @@
     "full": "Quad9",
     "short": "Öffentlicher DNS-Dienst, dessen Standardresolver bekannte schädliche Domains sperrt.",
     "description": "Ein lokaler DNS-Filter kann erlaubte Anfragen an Quad9 weiterleiten. Der Standardresolver unter 9.9.9.9 prüft die Namen unter anderem auf bekannte Phishing- und Schadsoftware-Domains.",
+    "aliases": []
+  },
+  "QUIC": {
+    "full": "QUIC",
+    "short": "Transportprotokoll, das mehrere verschlüsselte Datenströme über eine Verbindung ermöglicht.",
+    "description": "QUIC nutzt UDP als Grundlage. Geht ein Paket verloren, können andere Datenströme derselben Verbindung oft weiterlaufen, während die fehlenden Daten erneut gesendet werden.",
     "aliases": []
   },
   "RAM": {
@@ -261,6 +282,20 @@
       "Upstreams"
     ]
   },
+  "Uptime Kuma": {
+    "full": "Uptime Kuma",
+    "short": "Selbst gehostete Software zur Überwachung der Erreichbarkeit von Diensten.",
+    "description": "Uptime Kuma ruft zum Beispiel regelmäßig eine Adresse ab und prüft, ob die erwartete Antwort zurückkommt. Bei einem Ausfall kann es eine Nachricht versenden.",
+    "aliases": []
+  },
+  "Webhook": {
+    "full": "Webhook",
+    "short": "Automatischer HTTP-Aufruf, den ein bestimmtes Ereignis auslöst.",
+    "description": "Wenn ein Dienst ausfällt, kann der sendende Server die Meldung direkt an die hinterlegte Adresse einer anderen Anwendung schicken.",
+    "aliases": [
+      "Webhooks"
+    ]
+  },
   "WLAN": {
     "full": "Wireless Local Area Network",
     "short": "Lokales Netzwerk, mit dem sich Geräte per Funk verbinden.",
@@ -278,5 +313,11 @@
       "x86-64",
       "AMD64"
     ]
+  },
+  "Zugriffstoken": {
+    "full": "Zugriffstoken",
+    "short": "Zeichenfolge, mit der sich ein Programm gegenüber einem Dienst ausweist.",
+    "description": "Ostrich prüft dieses Token, bevor es Messwerte etwa an Prometheus ausliefert. Ein Token sollte wie ein Passwort behandelt werden.",
+    "aliases": []
   }
 }
