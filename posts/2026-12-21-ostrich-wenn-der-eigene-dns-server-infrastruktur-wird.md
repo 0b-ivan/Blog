@@ -7,7 +7,7 @@ cover_subtitle: 'Wenn der eigene DNS-Server plötzlich Infrastruktur wird'
 status: publish
 date: 2026-12-21T00:00:00.000Z
 created_at: 2026-12-21T00:00:00.000Z
-updated_at: 2026-12-21T00:00:00.000Z
+updated_at: 2026-12-22T00:00:00.000Z
 author: obivan
 reviewed_by: pending
 category: Self-Hosting
