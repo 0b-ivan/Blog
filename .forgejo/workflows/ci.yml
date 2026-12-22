@@ -1,0 +1,42 @@
+# Lokale CI auf dem eigenen Forgejo (offline-fähig).
+# Nur statische Prüfungen und Tests; Deploys, Bilder und Automationen bleiben auf GitHub.
+name: Prüfungen lokal
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging, forgejo-ci]
+  workflow_dispatch:
+
+jobs:
+  static:
+    name: Statische Prüfungen und Tests
+    runs-on: docker
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-
+      - run: npm ci --prefer-offline
+      - run: npm run posts:build-history
+      - run: npm run posts:validate-meta
+      - run: npm run references:check
+      - run: npm run seo:check
+      - run: bash scripts/check-gitops-secrets.sh
+      - run: npm run deploy:check-image-tags
+      - run: npm run deploy:check-rollout-policy
+      - name: Shell-Syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do bash -n "$file"; done \
+            < <(find scripts snippets .github/actions -type f -name '*.sh' -print0)
+      - run: npm run lint
+      - run: npm run test:coverage
