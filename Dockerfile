@@ -6,7 +6,7 @@ RUN apt-get update \
 # Build stage uses the same Node major and libc (glibc, Debian 13) as the
 # distroless runtime below. Keep both in sync: node_modules built on another
 # major or on musl break as soon as a native addon is added.
-FROM node:22-trixie-slim AS app-deps
+FROM node:26-trixie-slim AS app-deps
 
 COPY --from=cover-fonts /usr/share/fonts/truetype/dejavu /usr/share/fonts/truetype/dejavu
 COPY --from=cover-fonts /usr/share/fonts/opentype/noto /usr/share/fonts/opentype/noto
