@@ -73,3 +73,7 @@ adservice
 TikTok
 gehosteten
 SSO
+DoQ
+QUIC
+over
+iPhone
